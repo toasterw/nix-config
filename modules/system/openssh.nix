@@ -10,7 +10,7 @@
     };
 
     users.users.${config.user.name}.openssh.authorizedKeys.keys = [
-      # "ssh-ed25519 AAAA... user@host"
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJwGT9N2G1KYZYF3Xo9GhMQeyy6fbuhBfrlI6Ek3MD/f"
     ];
   };
 }
