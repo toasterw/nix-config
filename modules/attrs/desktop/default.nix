@@ -1,6 +1,7 @@
 {self, ...}: let
   imports = with self.nixosModules; [
     core
+    dev
     gaming
 
     audio
@@ -9,7 +10,6 @@
     limine
 
     coolercontrol
-    dev
     discord
     helium
     kde
