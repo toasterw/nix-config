@@ -7,7 +7,5 @@
         settings.features.cdi = true;
       };
     };
-
-    hardware.nvidia-container-toolkit.enable = true;
   };
 }

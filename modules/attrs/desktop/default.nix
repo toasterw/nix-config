@@ -26,13 +26,14 @@ in {
 
     environment.systemPackages = with pkgs; [
       bubblewrap
-      (ffmpeg-full.override {withUnfree = true;})
+      ffmpeg-full
       jellyfin-mpv-shim
       ladybird
       libreoffice
       localsend
       losslesscut
       mpv
+      nvtop
       obsidian
     ];
   };

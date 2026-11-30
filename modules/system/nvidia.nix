@@ -8,6 +8,23 @@
       nvidia-vaapi-driver
     ];
 
+    nixpkgs.overlays = [
+      (final: prev: {
+        ffmpeg-full = prev.ffmpeg-full.override {
+          withUnfree = true;
+        };
+        sunshine = prev.sunshine.override {
+          cudaSupport = true;
+          cudaPackages = final.cudaPackages;
+        };
+        wrapOBS = prev.wrapOBS.override {
+          obs-studio = prev.obs-studio.override {
+            cudaSupport = true;
+          };
+        };
+      })
+    ];
+
     hardware = {
       graphics = {
         enable = true;
@@ -25,6 +42,8 @@
 
         package = config.boot.kernelPackages.nvidiaPackages.latest;
       };
+
+      nvidia-container-toolkit.enable = config.virtualisation.docker.enable;
     };
 
     services.xserver.videoDrivers = ["nvidia"];
@@ -36,7 +55,6 @@
     environment.systemPackages = [
       pkgs.furmark
       pkgs.nvidia_oc
-      pkgs.nvtopPackages.full
     ];
 
     systemd.services.nvidia-oc = {
