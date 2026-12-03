@@ -21,7 +21,7 @@
         "F403" # ‘from module import *’ used; unable to detect undefined names
         "F405" # name may be undefined, or defined from star imports: module
       ];
-    } (builtins.readFile ./krisp-patcher.py);
+    } (builtins.readFile ../../../resources/krisp-patcher.py);
 
     baseDiscord = pkgs.discord.override {
       withVencord = true;

@@ -12,6 +12,7 @@
       desktop
 
       nvidia
+      cachyos-eac
     ];
   };
 }

@@ -2,6 +2,7 @@
   flake.nixosModules.gaming = moduleWithSystem (
     {self', ...}: {pkgs, ...}: {
       environment.systemPackages = [
+        self'.packages.epic-games-launcher
         self'.packages.lutris
         pkgs.mangohud
         pkgs.owmods-gui
