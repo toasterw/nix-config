@@ -7,7 +7,7 @@
     audio
     bluetooth
     fonts
-    limine
+    bootloader
 
     coolercontrol
     discord

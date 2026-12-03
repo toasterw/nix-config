@@ -14,6 +14,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     kopuz = {
       url = "github:kopuz-org/kopuz";
       inputs.nixpkgs.follows = "nixpkgs";
