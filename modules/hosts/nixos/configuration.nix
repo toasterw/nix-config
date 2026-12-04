@@ -19,10 +19,12 @@
       "zenpower"
       "it87"
     ];
-    boot.extraModulePackages = with config.boot.kernelPackages; [
-      zenpower
-      it87
-    ];
+    boot.extraModulePackages = let
+      kp = config.boot.kernelPackages;
+    in
+      lib.optional (kp ? zenpower) kp.zenpower
+      ++ lib.optional (kp ? it87) kp.it87;
+
     boot.extraModprobeConfig = ''
       options it87 force_id=0x8696
     '';

@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "cachyos-eac": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796375761,
+        "narHash": "sha256-TBlVbtlAb4ZhvmKALSrPxRcfa2wYuzxCiPLQXKpW9u8=",
+        "owner": "toasterw",
+        "repo": "cachyos-eac-flake",
+        "rev": "4498fa4b374a25bdb1a3570270c3fd3a7e090153",
+        "type": "github"
+      },
+      "original": {
+        "owner": "toasterw",
+        "repo": "cachyos-eac-flake",
+        "type": "github"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1783203018,
@@ -123,7 +143,6 @@
     "kopuz": {
       "inputs": {
         "crane": "crane",
-        "kopuz-gpui": "kopuz-gpui",
         "kopuz-legacy": "kopuz-legacy",
         "nixpkgs": [
           "nixpkgs"
@@ -240,6 +259,7 @@
     },
     "root": {
       "inputs": {
+        "cachyos-eac": "cachyos-eac",
         "flake-parts": "flake-parts",
         "helium": "helium",
         "import-tree": "import-tree",
