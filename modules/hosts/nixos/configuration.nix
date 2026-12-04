@@ -7,12 +7,6 @@
   }: {
     user.name = "toaster";
 
-    boot.loader.limine.extraEntries = ''
-      /Windows
-        protocol: efi
-        path: uuid(92cc8a94-0fec-457b-b74c-434bb67e0f0f):/EFI/Microsoft/Boot/bootmgfw.efi
-    '';
-
     boot.kernelPackages = pkgs.linuxPackages_latest;
     boot.kernelParams = [
       "acpi_enforce_resources=lax" # fix resource loading conflict with it87
