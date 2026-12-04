@@ -7,6 +7,7 @@
       cargo
       jdk25
       jetbrains.idea
+      nixd
       python3
       rustc
       rustPlatform.rustLibSrc
