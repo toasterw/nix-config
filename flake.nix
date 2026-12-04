@@ -28,6 +28,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    cachyos-eac = {
+      url = "github:toasterw/cachyos-eac-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     wings = {
       url = "github:toasterw/wings-flake";
       inputs.nixpkgs.follows = "nixpkgs";
