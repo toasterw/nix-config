@@ -6,7 +6,6 @@
   flake.nixosModules.coolercontrol = moduleWithSystem (
     {self', ...}: {
       pkgs,
-      config,
       ...
     }: {
       nixpkgs.overlays = [
@@ -24,8 +23,6 @@
       environment.systemPackages = [
         pkgs.liquidctl
         pkgs.lm_sensors
-        config.boot.kernelPackages.zenpower
-        config.boot.kernelPackages.it87
       ];
     }
   );
