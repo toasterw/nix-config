@@ -11,6 +11,7 @@
 
     coolercontrol
     discord
+    fastfetch
     helium
     kde
     kitty

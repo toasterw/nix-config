@@ -27,7 +27,6 @@ in {
         else btop
       )
       dysk
-      fastfetch
       file
       fzf
       unzip

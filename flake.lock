@@ -50,6 +50,27 @@
         "type": "github"
       }
     },
+    "fastfetch": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "wrappers": "wrappers"
+      },
+      "locked": {
+        "lastModified": 1796428670,
+        "narHash": "sha256-vrJV0hIDi1X6fGdKCw3U57z48J+OP1huIEcodbfFA1U=",
+        "owner": "toasterw",
+        "repo": "fastfetch",
+        "rev": "2087c26db3704ceb1fd05385ffe8eb7ae1226683",
+        "type": "github"
+      },
+      "original": {
+        "owner": "toasterw",
+        "repo": "fastfetch",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -260,6 +281,7 @@
     "root": {
       "inputs": {
         "cachyos-eac": "cachyos-eac",
+        "fastfetch": "fastfetch",
         "flake-parts": "flake-parts",
         "helium": "helium",
         "import-tree": "import-tree",
@@ -268,7 +290,7 @@
         "nixpkgs": "nixpkgs",
         "nixpkgs-stable": "nixpkgs-stable",
         "wings": "wings",
-        "wrappers": "wrappers"
+        "wrappers": "wrappers_2"
       }
     },
     "rust-overlay": {
@@ -349,6 +371,27 @@
       }
     },
     "wrappers": {
+      "inputs": {
+        "nixpkgs": [
+          "fastfetch",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796137493,
+        "narHash": "sha256-pXv3E8ei4Hsd1l3NottmyyRiLNwCrBXjzN39jmhu2Ms=",
+        "owner": "nix-community",
+        "repo": "nix-wrapper-modules",
+        "rev": "435c4e34a9408a7d07dc9704f92ebea82b17862f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nix-wrapper-modules",
+        "type": "github"
+      }
+    },
+    "wrappers_2": {
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
