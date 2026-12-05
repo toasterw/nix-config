@@ -19,12 +19,18 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    helium = {
+      url = "github:clamlum/helium-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     kopuz = {
       url = "github:kopuz-org/kopuz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    helium = {
-      url = "github:clamlum/helium-flake";
+
+    fastfetch = {
+      url = "github:toasterw/fastfetch";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
