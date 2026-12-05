@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796375761,
-        "narHash": "sha256-TBlVbtlAb4ZhvmKALSrPxRcfa2wYuzxCiPLQXKpW9u8=",
+        "lastModified": 1796450333,
+        "narHash": "sha256-3W9ovwjsLc9VAwYSOhHDOzGww8dT3uz748KTwq5zvrs=",
         "owner": "toasterw",
         "repo": "cachyos-eac-flake",
-        "rev": "4498fa4b374a25bdb1a3570270c3fd3a7e090153",
+        "rev": "21cba39d24d806eb6c26c817a4cb63396cc6a071",
         "type": "github"
       },
       "original": {
@@ -171,11 +171,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796336642,
-        "narHash": "sha256-hnvgV4wJxBJK9FAN7s/NiIIdk1xADW3jlElx+7DBnN4=",
+        "lastModified": 1796394308,
+        "narHash": "sha256-UB1S0lQKukXfbVVhA7xqDCcg1l5id5Q2YSCDN85UhSM=",
         "owner": "kopuz-org",
         "repo": "kopuz",
-        "rev": "838df555b9712efc90c60054191faed2219ef6eb",
+        "rev": "14e3b85d0fd6f6c558bf697f9bd342861186c0f3",
         "type": "github"
       },
       "original": {
