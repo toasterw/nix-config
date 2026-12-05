@@ -4,10 +4,7 @@
   ...
 }: {
   flake.nixosModules.coolercontrol = moduleWithSystem (
-    {self', ...}: {
-      pkgs,
-      ...
-    }: {
+    {self', ...}: {pkgs, ...}: {
       nixpkgs.overlays = [
         (final: prev: {
           coolercontrol =
