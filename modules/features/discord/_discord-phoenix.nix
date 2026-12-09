@@ -5,6 +5,8 @@
   fetchFromGitHub,
   autoPatchelfHook,
   brotli,
+  copyDesktopItems,
+  makeDesktopItem,
   makeShellWrapper,
   nodejs_24,
   wrapGAppsHook3,
@@ -60,17 +62,18 @@
   gnused,
 }: let
   pname = "discord-phoenix";
-  version = "2.0.2";
 
   sources = {
     x86_64-linux = {
       arch = "x64";
       patchAbi = "x86_64";
-      hash = "sha256-VonmR5vcy1RwMDSbNHXfmLN7mHTtdRttkn6mg4iP8IQ=";
+      version = "2.0.101081";
+      hash = "sha256-K+P726PTtGfe2AYHEwbVYcjPT+GEY6wFbSVZkd6wTLY=";
     };
     aarch64-linux = {
       arch = "arm64";
       patchAbi = "arm64-v8a";
+      version = "2.0.2";
       hash = "sha256-htCvM/ne+qri4wRQte3HUY4mwcdPP+3yjQUf9ZhGxAM=";
     };
   };
@@ -78,6 +81,8 @@
   platform =
     sources.${stdenv.hostPlatform.system}
     or (throw "Unsupported platform: ${stdenv.hostPlatform.system}");
+
+  inherit (platform) version;
 
   src = fetchurl {
     url = "https://development.dl2.discordapp.net/distro/phoenix/development/linux/${platform.arch}/${version}/full.distro";
@@ -103,16 +108,18 @@
     manifest_x64=$(fetch_arch x64)
     manifest_arm64=$(fetch_arch arm64)
 
-    version=$(printf '%s' "$manifest_x64" | ${jq}/bin/jq -r '.full.host_version | map(tostring) | join(".")')
+    version_x64=$(printf '%s' "$manifest_x64" | ${jq}/bin/jq -r '.full.host_version | map(tostring) | join(".")')
+    version_arm64=$(printf '%s' "$manifest_arm64" | ${jq}/bin/jq -r '.full.host_version | map(tostring) | join(".")')
     sri_x64=$(${nix}/bin/nix hash convert --hash-algo sha256 --to sri "$(printf '%s' "$manifest_x64" | ${jq}/bin/jq -r '.full.package_sha256')")
     sri_arm64=$(${nix}/bin/nix hash convert --hash-algo sha256 --to sri "$(printf '%s' "$manifest_arm64" | ${jq}/bin/jq -r '.full.package_sha256')")
 
     ${gnused}/bin/sed -i \
-      -e "s|version = \"[^\"]*\";|version = \"$version\";|" \
+      -e "/x86_64-linux = {/,/};/ s|version = \"[^\"]*\";|version = \"$version_x64\";|" \
       -e "/x86_64-linux = {/,/};/ s|hash = \"[^\"]*\";|hash = \"$sri_x64\";|" \
+      -e "/aarch64-linux = {/,/};/ s|version = \"[^\"]*\";|version = \"$version_arm64\";|" \
       -e "/aarch64-linux = {/,/};/ s|hash = \"[^\"]*\";|hash = \"$sri_arm64\";|" \
       "$target"
-    echo "Updated $target to version $version (x64: $sri_x64, arm64: $sri_arm64)"
+    echo "Updated $target (x64: $version_x64 $sri_x64, arm64: $version_arm64 $sri_arm64)"
   '';
 in
   stdenv.mkDerivation {
@@ -125,9 +132,27 @@ in
     nativeBuildInputs = [
       autoPatchelfHook
       brotli
+      copyDesktopItems
       makeShellWrapper
       nodejs_24
       wrapGAppsHook3
+    ];
+
+    desktopItems = [
+      (makeDesktopItem {
+        name = "discord-phoenix";
+        desktopName = "Discord Phoenix";
+        genericName = "Internet Messenger";
+        comment = "All-in-one voice and text chat for gamers that's free, secure, and works on both your desktop and phone.";
+        exec = "discord-phoenix %u";
+        icon = "discord";
+        startupWMClass = "com.discord.libdiscord";
+        categories = [
+          "Network"
+          "InstantMessaging"
+        ];
+        startupNotify = true;
+      })
     ];
 
     buildInputs = [
@@ -212,7 +237,16 @@ in
       mkdir -p "$out/opt/discord-phoenix" "$out/bin"
       ${brotli}/bin/brotli -d < "$src" | tar xf - --strip-components=1 -C "$out/opt/discord-phoenix"
 
-      chmod +x "$out/opt/discord-phoenix/bin/DiscordDevelopment"
+      if [ -f "$out/opt/discord-phoenix/bin/discord-phoenix" ]; then
+        hostBin="$out/opt/discord-phoenix/bin/discord-phoenix"
+      elif [ -f "$out/opt/discord-phoenix/bin/DiscordDevelopment" ]; then
+        hostBin="$out/opt/discord-phoenix/bin/DiscordDevelopment"
+      else
+        echo "Expected bin/discord-phoenix or bin/DiscordDevelopment in full.distro" >&2
+        exit 1
+      fi
+
+      chmod +x "$hostBin"
 
       ${nodejs_24}/bin/node --input-type=module -e '
         import { readFile, writeFile } from "node:fs/promises";
@@ -223,9 +257,10 @@ in
         const res = patchPhoenixHost(bytes, "${platform.patchAbi}");
         console.log("Patched Phoenix host at offset " + res.offset + " (" + res.length + " bytes)");
         await writeFile(target, bytes);
-      ' "${patcherSrc}/src/lib/apk/native.ts" "$out/opt/discord-phoenix/bin/DiscordDevelopment"
+      ' "${patcherSrc}/src/lib/apk/native.ts" "$hostBin"
 
-      ln -s "$out/opt/discord-phoenix/share" "$out/share"
+      mkdir -p "$out/share"
+      ln -s "$out/opt/discord-phoenix/share/doc" "$out/share/doc"
 
       runHook postInstall
     '';
@@ -235,7 +270,13 @@ in
     '';
 
     postFixup = ''
-      makeShellWrapper "$out/opt/discord-phoenix/bin/DiscordDevelopment" "$out/bin/discord-phoenix" \
+      if [ -f "$out/opt/discord-phoenix/bin/discord-phoenix" ]; then
+        hostBin="$out/opt/discord-phoenix/bin/discord-phoenix"
+      else
+        hostBin="$out/opt/discord-phoenix/bin/DiscordDevelopment"
+      fi
+
+      makeShellWrapper "$hostBin" "$out/bin/discord-phoenix" \
         "''${gappsWrapperArgs[@]}" \
         --prefix LD_LIBRARY_PATH : "${addDriverRunpath.driverLink}/lib" \
         --suffix VK_ADD_DRIVER_FILES : "${addDriverRunpath.driverLink}/share/vulkan/icd.d"
