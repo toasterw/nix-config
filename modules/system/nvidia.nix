@@ -52,6 +52,11 @@
       __GLX_VENDOR_LIBRARY_NAME = "nvidia";
     };
 
+    helium.extraFlags = {
+      "--enable-features" = "WaylandWindowDecorations,VaapiOnNvidiaGPUs,VaapiIgnoreDriverChecks,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL";
+      "--ignore-gpu-blocklist" = true;
+    };
+
     environment.systemPackages = [
       pkgs.furmark
       pkgs.nvidia_oc
