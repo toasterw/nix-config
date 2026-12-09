@@ -4,12 +4,24 @@
   ...
 }: {
   flake.nixosModules.discord = moduleWithSystem ({self', ...}: {
-    environment.systemPackages = [
-      self'.packages.discord
-    ];
+    pkgs,
+    lib,
+    ...
+  }: {
+    environment.systemPackages =
+      lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
+        self'.packages.discord
+      ]
+      ++ [
+        self'.packages.discord-phoenix
+      ];
   });
 
-  perSystem = {pkgs, ...}: let
+  perSystem = {
+    pkgs,
+    lib,
+    ...
+  }: let
     discordPatcher = pkgs.writers.writePython3 "discord-krisp-patcher" {
       libraries = with pkgs.python3Packages; [
         pyelftools
@@ -51,11 +63,22 @@
     patchedDiscord = baseDiscord.override {
       unwrappedDiscord = patchedUnwrapped;
     };
+
+    discordPhoenix = pkgs.callPackage ./_discord-phoenix.nix {};
   in {
-    packages.discord = inputs.wrappers.lib.wrapPackage {
-      inherit pkgs;
-      package = patchedDiscord;
-      aliases = ["discord"];
-    };
+    packages =
+      lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 {
+        discord = inputs.wrappers.lib.wrapPackage {
+          inherit pkgs;
+          package = patchedDiscord;
+          aliases = ["discord"];
+        };
+      }
+      // {
+        discord-phoenix = inputs.wrappers.lib.wrapPackage {
+          inherit pkgs;
+          package = discordPhoenix;
+        };
+      };
   };
 }
