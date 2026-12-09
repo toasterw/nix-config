@@ -120,17 +120,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1796781292,
-        "narHash": "sha256-EnbvTb+r2y7QlpbaqPyI5tfU04D7wVspsAoieY51Txc=",
-        "owner": "clamlum",
-        "repo": "helium-flake",
-        "rev": "bd98e79154825cc6910df83f23e406f226560e0b",
-        "type": "github"
+        "lastModified": 1796856042,
+        "narHash": "sha256-gbhDeyyi9+JIVPnKt2DC1m6dbhiE8x7YpmDnhyedI9Y=",
+        "ref": "refs/heads/main",
+        "rev": "6e6284cdaf61dc0ab86949fe134fd741f576cfbc",
+        "revCount": 77,
+        "type": "git",
+        "url": "file:/home/toaster/Projects/helium-flake"
       },
       "original": {
-        "owner": "clamlum",
-        "repo": "helium-flake",
-        "type": "github"
+        "type": "git",
+        "url": "file:/home/toaster/Projects/helium-flake"
       }
     },
     "import-tree": {
