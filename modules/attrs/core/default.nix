@@ -1,5 +1,6 @@
 {self, ...}: let
   imports = with self.nixosModules; [
+    bootloader
     locale
     network
     nh

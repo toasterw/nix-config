@@ -1,15 +1,11 @@
 {self, ...}: let
   imports = with self.nixosModules; [
     core
-    dev
-    gaming
 
     audio
     bluetooth
     fonts
-    bootloader
 
-    coolercontrol
     discord
     fastfetch
     helium
@@ -17,8 +13,7 @@
     kitty
     kopuz
     ly
-    obs
-    sunshine
+    tailscale
     zed
   ];
 in {

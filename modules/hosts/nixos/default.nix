@@ -10,6 +10,12 @@
       nixos-hardware
 
       desktop
+      dev
+      gaming
+
+      coolercontrol
+      obs
+      sunshine
 
       nvidia
       cachyos-eac

@@ -1,9 +1,9 @@
 {...}: {
-  flake.nixosModules.network = {...}: {
+  flake.nixosModules.network = {lib, ...}: {
     networking = {
       networkmanager = {
         enable = true;
-        wifi.backend = "wpa_supplicant";
+        wifi.backend = lib.mkDefault "wpa_supplicant";
       };
 
       nftables.enable = true;
