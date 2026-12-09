@@ -7,7 +7,7 @@
       antigravity-hub
       cargo
       jdk25
-      jetbrains.idea
+      intellij-idea
       nixd
       python3
       rustc
