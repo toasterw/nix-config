@@ -6,6 +6,7 @@
     bluetooth
     fonts
 
+    coolercontrol
     discord
     fastfetch
     helium
@@ -13,6 +14,7 @@
     kitty
     kopuz
     ly
+    obs
     tailscale
     zed
   ];

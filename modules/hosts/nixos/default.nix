@@ -13,8 +13,6 @@
       dev
       gaming
 
-      coolercontrol
-      obs
       sunshine
 
       nvidia
