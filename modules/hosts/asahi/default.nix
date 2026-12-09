@@ -13,6 +13,7 @@
 
       desktop
       dev
+      fex
     ];
   };
 }
