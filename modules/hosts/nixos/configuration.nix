@@ -24,7 +24,16 @@
       kp = config.boot.kernelPackages;
     in
       lib.optional (kp ? zenpower) kp.zenpower
-      ++ lib.optional (kp ? it87) kp.it87;
+      ++ lib.optional (kp ? it87) (
+        kp.it87.overrideAttrs (old: {
+          # Workaround: nixpkgs sets INSTALL_MOD_DIR=kernel/drivers/hwmon, which collides
+          # with the in-tree it87.ko.xz when modules_install compresses the module.
+          # Installing into updates/ avoids the collision and takes precedence in depmod.
+          makeFlags =
+            (lib.remove "INSTALL_MOD_DIR=kernel/drivers/hwmon" (old.makeFlags or []))
+            ++ ["INSTALL_MOD_DIR=updates"];
+        })
+      );
 
     boot.extraModprobeConfig = ''
       options it87 force_id=0x8696
