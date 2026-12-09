@@ -27,7 +27,7 @@ in {
       ffmpeg-full
       jellyfin-mpv-shim
       ladybird
-      libreoffice
+      libreoffice-qt
       localsend
       losslesscut
       mpv
