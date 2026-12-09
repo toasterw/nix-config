@@ -1,5 +1,5 @@
 {...}: {
-  flake.nixosModules.asahi-configuration = {pkgs, ...}: {
+  flake.nixosModules.asahi-configuration = {...}: {
     user.name = "toaster";
     networking.hostName = "asahi";
 
