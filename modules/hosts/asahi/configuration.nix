@@ -27,5 +27,9 @@
 
     services.upower.enable = true;
     services.power-profiles-daemon.enable = true;
+
+    helium.extraFlags = {
+      "--disable-features" = "WaylandFractionalScaleV1";
+    };
   };
 }

@@ -1,22 +1,36 @@
-{
-  inputs,
-  moduleWithSystem,
-  ...
-}: {
-  flake.nixosModules.helium = moduleWithSystem ({self', ...}: {
-    environment.systemPackages = [
-      self'.packages.helium
-    ];
-  });
-
-  perSystem = {
+{inputs, ...}: let
+  mkHelium = {
     pkgs,
-    system,
+    extraFlags ? {},
+  }:
+    inputs.wrappers.lib.wrapPackage {
+      inherit pkgs;
+      package = inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      flagSeparator = "=";
+      flags = extraFlags;
+    };
+in {
+  flake.nixosModules.helium = {
+    pkgs,
+    lib,
+    config,
     ...
   }: {
-    packages.helium = inputs.wrappers.lib.wrapPackage {
-      inherit pkgs;
-      package = inputs.helium.packages.${system}.default;
+    options.helium.extraFlags = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.oneOf [lib.types.str lib.types.bool]);
+      default = {};
+      description = "Extra CLI flags passed to the Helium wrapper.";
     };
+
+    config.environment.systemPackages = [
+      (mkHelium {
+        inherit pkgs;
+        inherit (config.helium) extraFlags;
+      })
+    ];
+  };
+
+  perSystem = {pkgs, ...}: {
+    packages.helium = mkHelium {inherit pkgs;};
   };
 }
