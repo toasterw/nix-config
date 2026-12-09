@@ -6,6 +6,7 @@
     ...
   }: {
     user.name = "toaster";
+    bootloader.secureBoot = true;
 
     boot.kernelPackages = pkgs.linuxPackages_latest;
     boot.kernelParams = [

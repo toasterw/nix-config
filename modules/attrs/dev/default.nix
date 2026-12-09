@@ -4,6 +4,7 @@
       alejandra
       antigravity-cli
       antigravity-ide
+      antigravity-hub
       cargo
       jdk25
       jetbrains.idea
