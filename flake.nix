@@ -29,7 +29,7 @@
     };
 
     helium = {
-      url = "github:clamlum/helium-flake";
+      url = "git+file:/home/toaster/Projects/helium-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
