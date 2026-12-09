@@ -120,11 +120,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796856042,
-        "narHash": "sha256-gbhDeyyi9+JIVPnKt2DC1m6dbhiE8x7YpmDnhyedI9Y=",
+        "lastModified": 1796857718,
+        "narHash": "sha256-PUaqx0ZWjifaGSiosuKwIRsYLE1iR/lq1BqVU7jEe0s=",
         "ref": "refs/heads/main",
-        "rev": "6e6284cdaf61dc0ab86949fe134fd741f576cfbc",
-        "revCount": 77,
+        "rev": "fd282c40cc40a8e7628de1f747250bf9e3070add",
+        "revCount": 78,
         "type": "git",
         "url": "file:/home/toaster/Projects/helium-flake"
       },
