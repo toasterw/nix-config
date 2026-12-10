@@ -80,5 +80,10 @@
           package = discordPhoenix;
         };
       };
+
+    apps.update-discord-phoenix = {
+      type = "app";
+      program = "${discordPhoenix.passthru.updateScript}";
+    };
   };
 }
