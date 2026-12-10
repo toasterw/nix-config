@@ -92,8 +92,8 @@
   patcherSrc = fetchFromGitHub {
     owner = "Vendicated";
     repo = "DiscordPhoenixPatcher";
-    rev = "f4ba800b0ab81b22495ac8a162972565d339a7c2";
-    hash = "sha256-C4k5vCzTfIp5/Vk+DkPy85+BIIQwiyLe3hg8fjdIZ10=";
+    rev = "839a0ad57e7e70b14f6f64bd3693b9b46e478e03";
+    hash = "sha256-usV5dQ+7CKx8XOsy/3BLofog3NO3ZAX6UsiBYj0540M=";
   };
 
   updateScript = writeShellScript "update-discord-phoenix" ''
@@ -113,13 +113,26 @@
     sri_x64=$(${nix}/bin/nix hash convert --hash-algo sha256 --to sri "$(printf '%s' "$manifest_x64" | ${jq}/bin/jq -r '.full.package_sha256')")
     sri_arm64=$(${nix}/bin/nix hash convert --hash-algo sha256 --to sri "$(printf '%s' "$manifest_arm64" | ${jq}/bin/jq -r '.full.package_sha256')")
 
+    patcher_rev=$(${curl}/bin/curl -fsSL "https://api.github.com/repos/Vendicated/DiscordPhoenixPatcher/commits/main" | ${jq}/bin/jq -r '.sha')
+    current_patcher_rev=$(${gnused}/bin/sed -n '/patcherSrc = fetchFromGitHub {/,/};/ s/.*rev = "\([^"]*\)";/\1/p' "$target")
+    if [ "$patcher_rev" != "$current_patcher_rev" ]; then
+      patcher_hash=$(${nix}/bin/nix store prefetch-file --unpack --json "https://github.com/Vendicated/DiscordPhoenixPatcher/archive/$patcher_rev.tar.gz" | ${jq}/bin/jq -r '.hash')
+      ${gnused}/bin/sed -i \
+        -e "/patcherSrc = fetchFromGitHub {/,/};/ s|rev = \"[^\"]*\";|rev = \"$patcher_rev\";|" \
+        -e "/patcherSrc = fetchFromGitHub {/,/};/ s|hash = \"[^\"]*\";|hash = \"$patcher_hash\";|" \
+        "$target"
+      patcher_status="$patcher_rev $patcher_hash"
+    else
+      patcher_status="$patcher_rev (unchanged)"
+    fi
+
     ${gnused}/bin/sed -i \
       -e "/x86_64-linux = {/,/};/ s|version = \"[^\"]*\";|version = \"$version_x64\";|" \
       -e "/x86_64-linux = {/,/};/ s|hash = \"[^\"]*\";|hash = \"$sri_x64\";|" \
       -e "/aarch64-linux = {/,/};/ s|version = \"[^\"]*\";|version = \"$version_arm64\";|" \
       -e "/aarch64-linux = {/,/};/ s|hash = \"[^\"]*\";|hash = \"$sri_arm64\";|" \
       "$target"
-    echo "Updated $target (x64: $version_x64 $sri_x64, arm64: $version_arm64 $sri_arm64)"
+    echo "Updated $target (x64: $version_x64 $sri_x64, arm64: $version_arm64 $sri_arm64, patcher: $patcher_status)"
   '';
 in
   stdenv.mkDerivation {
@@ -257,7 +270,7 @@ in
         const res = patchPhoenixHost(bytes, "${platform.patchAbi}");
         console.log("Patched Phoenix host at offset " + res.offset + " (" + res.length + " bytes)");
         await writeFile(target, bytes);
-      ' "${patcherSrc}/src/lib/apk/native.ts" "$hostBin"
+      ' "${patcherSrc}/src/native/host.ts" "$hostBin"
 
       mkdir -p "$out/share"
       ln -s "$out/opt/discord-phoenix/share/doc" "$out/share/doc"
