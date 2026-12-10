@@ -17,6 +17,10 @@
 
     hardware.sensor.iio.enable = true;
 
+    boot.kernelParams = [
+      "apple_dcp.show_notch=1"
+    ];
+
     boot.extraModprobeConfig = ''
       options hid_apple fnmode=2
       options macsmc_hwmon fan_control=1
