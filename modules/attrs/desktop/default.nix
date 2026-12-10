@@ -14,6 +14,7 @@
     kitty
     kopuz
     ly
+    mangowm
     obs
     tailscale
     zed
