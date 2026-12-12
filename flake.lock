@@ -219,6 +219,29 @@
         "type": "github"
       }
     },
+    "mango": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "wrappers": [
+          "wrappers"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797074868,
+        "narHash": "sha256-SLBxbN2aRdIKb1CtHfq9aGmNCATdeTOvdp98HAKo0jE=",
+        "owner": "toasterw",
+        "repo": "mango",
+        "rev": "6a27e917a99043f7f0aa0e8c016e823514b3f6bb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "toasterw",
+        "repo": "mango",
+        "type": "github"
+      }
+    },
     "nixos-apple-silicon": {
       "inputs": {
         "flake-compat": [
@@ -309,6 +332,7 @@
         "import-tree": "import-tree",
         "kopuz": "kopuz",
         "lanzaboote": "lanzaboote",
+        "mango": "mango",
         "nixos-apple-silicon": "nixos-apple-silicon",
         "nixpkgs": "nixpkgs",
         "nixpkgs-stable": "nixpkgs-stable",
