@@ -40,6 +40,12 @@
       inputs.rust-overlay.follows = "rust-overlay";
     };
 
+    mango = {
+      url = "github:toasterw/mango";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.wrappers.follows = "wrappers";
+    };
+
     fastfetch = {
       url = "github:toasterw/fastfetch";
       inputs.nixpkgs.follows = "nixpkgs";

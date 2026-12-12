@@ -1,30 +1,37 @@
-{...}: {
-  flake.nixosModules.mangowm = {pkgs, ...}: {
-    programs.mango.enable = true;
+{moduleWithSystem, ...}: {
+  flake.nixosModules.mangowm = moduleWithSystem ({inputs', ...}: {
+    pkgs,
+    config,
+    ...
+  }: let
+    host = config.networking.hostName;
+    deviceConfig =
+      if host == "asahi"
+      then [./asahi.conf]
+      else if host == "nixos"
+      then [./nixos.conf]
+      else [];
+  in {
+    programs.mango = {
+      enable = true;
+      package = inputs'.mango.packages.default.wrap {
+        sourcedFiles = deviceConfig;
+      };
+    };
 
-    environment.systemPackages = [
-      pkgs.awww
-      pkgs.brightnessctl
-      pkgs.cliphist
-      pkgs.grim
-      pkgs.quickshell
-      pkgs.rofi
-      pkgs.satty
-      pkgs.slurp
-      pkgs.sox
-      pkgs.swaylock
-      pkgs.swaynotificationcenter
-      pkgs.swayosd
-      pkgs.wl-clipboard
-      pkgs.wl-clip-persist
-      pkgs.wlr-randr
-      pkgs.wlogout
-      pkgs.xdg-desktop-portal
-      pkgs.xdg-desktop-portal-gtk
-      pkgs.xdg-desktop-portal-wlr
+    services.gnome.gnome-keyring.enable = true;
+
+    security.soteria.enable = true;
+    security.pam.services.hyprlock = {};
+
+    hardware.i2c.enable = true;
+    users.users.${config.user.name}.extraGroups = [
+      "i2c"
     ];
 
-    security.pam.services.swaylock = {};
-    environment.sessionVariables.NIXOS_OZONE_WL = "1";
-  };
+    environment.systemPackages = [
+      pkgs.pwvucontrol
+      pkgs.nautilus
+    ];
+  });
 }
