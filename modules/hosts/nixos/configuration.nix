@@ -39,13 +39,6 @@
       options it87 force_id=0x8696
     '';
 
-    hardware.firmware = [
-      (pkgs.runCommand "virtual-display.bin" {} ''
-        mkdir -p $out/lib/firmware/edid
-        cp ${./virtual-display.bin} $out/lib/firmware/edid/virtual-display.bin
-      '')
-    ];
-
     hardware.wooting.enable = true;
 
     # Generic Razer Devices (Synapse Web)
