@@ -16,6 +16,7 @@
     mangowm
     obs
     tailscale
+    udiskie
   ];
 in {
   flake.nixosModules.desktop = {pkgs, ...}: {
