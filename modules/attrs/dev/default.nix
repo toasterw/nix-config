@@ -14,7 +14,9 @@ in {
       antigravity-hub
       jdk25
       intellij-idea
+      nil
       nixd
+      nixfmt
       python3
     ];
   };
