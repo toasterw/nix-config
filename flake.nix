@@ -33,6 +33,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    discord-phoenix = {
+      url = "github:nixos/nixpkgs/pull/600743/head";
+      flake = false;
+    };
+
     kopuz = {
       url = "github:kopuz-org/kopuz";
     };
