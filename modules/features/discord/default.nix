@@ -8,10 +8,10 @@
   in {
     environment.systemPackages = lib.optionals (pkgs.stdenv.hostPlatform.isx86_64 && pkgs.stdenv.hostPlatform.isLinux) [
       (pkgs.discord.override
-      {
-        withVencord = true;
-        # withOpenASAR = true;
-      })
+        {
+          withVencord = true;
+          # withOpenASAR = true;
+        })
       discord-phoenix
     ];
   };
