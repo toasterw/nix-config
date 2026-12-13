@@ -1,17 +1,29 @@
 {
-  flake.nixosModules.tailscale = {config, ...}: {
-    services.tailscale = {
-      enable = true;
-      useRoutingFeatures = "server";
+  flake.nixosModules.tailscale = {
+    lib,
+    config,
+    ...
+  }: {
+    options.tailscale.trustInterface = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Whether to add the Tailscale interface to networking.firewall.trustedInterfaces.";
     };
 
-    networking.firewall = {
-      trustedInterfaces = [config.services.tailscale.interfaceName];
-      allowedUDPPorts = [config.services.tailscale.port];
-    };
+    config = {
+      services.tailscale = {
+        enable = true;
+        openFirewall = true;
+        useRoutingFeatures = lib.mkDefault "client";
+      };
 
-    systemd.services.tailscaled.serviceConfig.Environment = [
-      "TS_DEBUG_FIREWALL_MODE=nftables"
-    ];
+      networking.firewall.trustedInterfaces = lib.mkIf config.tailscale.trustInterface [
+        config.services.tailscale.interfaceName
+      ];
+
+      systemd.services.tailscaled.serviceConfig.Environment = [
+        "TS_DEBUG_FIREWALL_MODE=nftables"
+      ];
+    };
   };
 }

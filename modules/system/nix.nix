@@ -1,30 +1,24 @@
 {inputs, ...}: {
-  perSystem = {system, ...}: {
-    _module.args = {
-      pkgs = import inputs.nixpkgs {
-        inherit system;
-        config.allowUnfree = true;
-      };
-      stablePkgs = import inputs.nixpkgs-stable {
-        inherit system;
-        config.allowUnfree = true;
-      };
-    };
-  };
-
   flake.nixosModules.nix = {...}: {
     programs.nix-ld.enable = true;
 
     nixpkgs.config.allowUnfree = true;
 
-    nix.settings = {
-      auto-optimise-store = true;
-      experimental-features = [
-        "nix-command"
-        "flakes"
-      ];
+    nix = {
+      channel.enable = false;
+      optimise.automatic = true;
+      registry.nixpkgs.flake = inputs.nixpkgs;
+      settings = {
+        download-buffer-size = 536870912;
+        experimental-features = [
+          "nix-command"
+          "flakes"
+        ];
+        trusted-users = [
+          "root"
+          "@wheel"
+        ];
+      };
     };
-
-    system.stateVersion = "26.05";
   };
 }

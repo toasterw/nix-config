@@ -1,19 +1,20 @@
 {
-  self,
+  config,
   inputs,
   ...
 }: {
   flake.nixosConfigurations.asahi = inputs.nixpkgs.lib.nixosSystem {
-    modules = with self.nixosModules; [
-      inputs.nixos-apple-silicon.nixosModules.apple-silicon-support
+    modules =
+      (builtins.attrValues config.hosts.asahi)
+      ++ (with config.flake.nixosModules; [
+        inputs.nixos-apple-silicon.nixosModules.apple-silicon-support
 
-      asahi-configuration
-      asahi-filesystems
-      asahi-hardware
+        desktop
+        dev
 
-      desktop
-      dev
-      fex
-    ];
+        fex
+
+        btrfs
+      ]);
   };
 }

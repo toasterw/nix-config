@@ -1,79 +1,62 @@
-{self, ...}: {
+{inputs, ...}: {
   flake.nixosModules.nvidia = {
     pkgs,
+    lib,
     config,
     ...
-  }: {
-    imports = with self.nixosModules; [
-      nvidia-vaapi-driver
-    ];
-
-    nixpkgs.overlays = [
-      (final: prev: {
-        ffmpeg-full = prev.ffmpeg-full.override {
-          withUnfree = true;
-        };
-        sunshine = prev.sunshine.override {
+  }: let
+    nvidiaVaapiDriver = pkgs.nvidia-vaapi-driver.overrideAttrs (_: {
+      version = "0.0.18-unstable-${inputs.nvidia-vaapi-driver-src.shortRev or "dirty"}";
+      src = inputs.nvidia-vaapi-driver-src;
+    });
+  in {
+    services.sunshine.package = lib.mkIf config.services.sunshine.enable (
+      lib.mkDefault (
+        pkgs.sunshine.override {
           cudaSupport = true;
-          cudaPackages = final.cudaPackages;
-        };
-        wrapOBS = prev.wrapOBS.override {
-          obs-studio = prev.obs-studio.override {
-            cudaSupport = true;
-          };
-        };
-      })
-    ];
+          cudaPackages = pkgs.cudaPackages;
+        }
+      )
+    );
+
+    programs.obs-studio.package = lib.mkIf config.programs.obs-studio.enable (
+      lib.mkDefault (
+        pkgs.obs-studio.override {
+          cudaSupport = true;
+        }
+      )
+    );
 
     hardware = {
       graphics = {
         enable = true;
-        enable32Bit = true;
+        enable32Bit = pkgs.stdenv.hostPlatform.isx86_64;
+        extraPackages = [nvidiaVaapiDriver];
       };
 
       nvidia = {
         modesetting.enable = true;
         powerManagement.enable = true;
         powerManagement.finegrained = false;
+        videoAcceleration = false;
 
-        open = true;
+        open = lib.mkDefault true;
 
         nvidiaSettings = true;
 
-        package = config.boot.kernelPackages.nvidiaPackages.latest;
+        package = lib.mkDefault config.boot.kernelPackages.nvidiaPackages.latest;
       };
 
-      nvidia-container-toolkit.enable = config.virtualisation.docker.enable;
+      nvidia-container-toolkit.enable =
+        config.virtualisation.docker.enable || config.virtualisation.podman.enable;
     };
 
     services.xserver.videoDrivers = ["nvidia"];
 
     environment.sessionVariables = {
       __GLX_VENDOR_LIBRARY_NAME = "nvidia";
-    };
-
-    helium.extraFlags = {
-      "--enable-features" = "WaylandWindowDecorations,VaapiOnNvidiaGPUs,VaapiIgnoreDriverChecks,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL";
-      "--ignore-gpu-blocklist" = true;
-    };
-
-    environment.systemPackages = [
-      pkgs.furmark
-      pkgs.nvidia_oc
-    ];
-
-    systemd.services.nvidia-oc = {
-      enable = true;
-      description = "NVIDIA Overclocking Service";
-      unitConfig = {
-        after = "network.target";
-      };
-      serviceConfig = {
-        ExecStart = "${pkgs.nvidia_oc}/bin/nvidia_oc set --index 0 --power-limit 400000 --freq-offset 350 --mem-offset 6000";
-        User = "root";
-        Restart = "on-failure";
-      };
-      wantedBy = ["multi-user.target"];
+      LIBVA_DRIVER_NAME = "nvidia";
+      NVD_BACKEND = "direct";
     };
   };
 }

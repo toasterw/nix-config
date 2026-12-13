@@ -1,13 +1,15 @@
 {
-  inputs,
+  self,
   moduleWithSystem,
   ...
 }: {
-  flake.nixosModules.wings = moduleWithSystem ({self', ...}: {
-    virtualisation.docker.enable = true;
+  flake.nixosModules.wings = moduleWithSystem ({inputs', ...}: {
+    imports = [
+      self.nixosModules.docker
+    ];
 
     environment.systemPackages = [
-      self'.packages.wings
+      inputs'.wings.packages.default
     ];
 
     networking.firewall = {
@@ -18,7 +20,6 @@
     };
 
     systemd.services.wings = {
-      enable = true;
       description = "Pterodactyl Wings daemon";
       after = ["docker.service"];
       partOf = ["docker.service"];
@@ -27,25 +28,15 @@
       startLimitBurst = 30;
       serviceConfig = {
         User = "root";
+        ConfigurationDirectory = "pterodactyl";
+        RuntimeDirectory = "wings";
         WorkingDirectory = "/etc/pterodactyl";
         LimitNOFILE = 4096;
-        PIDFile = "/var/run/wings/daemon.pid";
-        ExecStart = "${self'.packages.wings}/bin/wings";
+        ExecStart = "${inputs'.wings.packages.default}/bin/wings";
         Restart = "on-failure";
         RestartSec = "5s";
       };
       wantedBy = ["multi-user.target"];
     };
   });
-
-  perSystem = {
-    pkgs,
-    system,
-    ...
-  }: {
-    packages.wings = inputs.wrappers.lib.wrapPackage {
-      inherit pkgs;
-      package = inputs.wings.packages.${system}.default;
-    };
-  };
 }

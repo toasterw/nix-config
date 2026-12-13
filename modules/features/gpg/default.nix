@@ -1,9 +1,5 @@
 {
-  flake.nixosModules.gpg = {pkgs, ...}: {
-    environment.systemPackages = [
-      pkgs.gnupg
-    ];
-
+  flake.nixosModules.gpg = {
     programs.gnupg.agent = {
       enable = true;
     };

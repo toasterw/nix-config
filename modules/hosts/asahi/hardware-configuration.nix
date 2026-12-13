@@ -1,12 +1,6 @@
 {
-  self,
-  inputs,
-  ...
-}: {
-  flake.nixosModules.asahi-hardware = {
-    config,
+  hosts.asahi.hardware = {
     lib,
-    pkgs,
     modulesPath,
     ...
   }: {
@@ -15,9 +9,6 @@
     ];
 
     boot.initrd.availableKernelModules = ["sdhci_pci"];
-    boot.initrd.kernelModules = [];
-    boot.kernelModules = [];
-    boot.extraModulePackages = [];
 
     fileSystems."/" = {
       device = "/dev/disk/by-uuid/aded2c33-a8c4-4926-9c4e-148605c9a84b";
@@ -48,8 +39,6 @@
       fsType = "btrfs";
       options = ["subvol=swap"];
     };
-
-    swapDevices = [];
 
     nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";
   };

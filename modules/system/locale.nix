@@ -1,17 +1,21 @@
 {...}: {
-  flake.nixosModules.locale = {...}: {
-    time.timeZone = "Pacific/Auckland";
+  flake.nixosModules.locale = {lib, ...}: let
+    regionalLocale = "en_NZ.UTF-8";
+  in {
+    time.timeZone = lib.mkDefault "Pacific/Auckland";
     i18n = {
-      defaultLocale = "en_US.UTF-8";
-      extraLocaleSettings = {
-        LC_ADDRESS = "en_NZ.UTF-8";
-        LC_IDENTIFICATION = "en_NZ.UTF-8";
-        LC_MEASUREMENT = "en_NZ.UTF-8";
-        LC_MONETARY = "en_NZ.UTF-8";
-        LC_NAME = "en_NZ.UTF-8";
-        LC_NUMERIC = "en_NZ.UTF-8";
-        LC_TIME = "en_NZ.UTF-8";
-      };
+      defaultLocale = lib.mkDefault "en_US.UTF-8";
+      extraLocaleSettings = lib.genAttrs [
+        "LC_ADDRESS"
+        "LC_IDENTIFICATION"
+        "LC_MEASUREMENT"
+        "LC_MONETARY"
+        "LC_NAME"
+        "LC_NUMERIC"
+        "LC_PAPER"
+        "LC_TELEPHONE"
+        "LC_TIME"
+      ] (_: lib.mkDefault regionalLocale);
     };
   };
 }

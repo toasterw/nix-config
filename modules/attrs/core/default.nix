@@ -29,7 +29,6 @@ in {
       )
       dysk
       file
-      fzf
       unzip
       zip
     ];

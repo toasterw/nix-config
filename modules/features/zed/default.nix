@@ -14,8 +14,6 @@
       inherit pkgs;
       package = pkgs.zed-editor;
       runtimePkgs = [
-        pkgs.nil
-        pkgs.nixd
         pkgs.kdePackages.qtdeclarative
       ];
     };

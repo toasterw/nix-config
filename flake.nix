@@ -35,19 +35,10 @@
 
     kopuz = {
       url = "github:kopuz-org/kopuz";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.crane.follows = "crane";
-      inputs.rust-overlay.follows = "rust-overlay";
     };
 
     mango = {
       url = "github:toasterw/mango";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.wrappers.follows = "wrappers";
-    };
-
-    fastfetch = {
-      url = "github:toasterw/fastfetch";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.wrappers.follows = "wrappers";
     };
@@ -71,6 +62,16 @@
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    nvidia-vaapi-driver-src = {
+      url = "github:elFarto/nvidia-vaapi-driver";
+      flake = false;
+    };
+
+    librepods-src = {
+      url = "github:librepods-org/librepods";
+      flake = false;
     };
   };
 

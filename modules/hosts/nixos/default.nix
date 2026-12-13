@@ -1,22 +1,22 @@
 {
-  self,
+  config,
   inputs,
   ...
 }: {
   flake.nixosConfigurations.nixos = inputs.nixpkgs.lib.nixosSystem {
-    modules = with self.nixosModules; [
-      nixos-configuration
-      nixos-filesystems
-      nixos-hardware
+    modules =
+      (builtins.attrValues config.hosts.nixos)
+      ++ (with config.flake.nixosModules; [
+        desktop
+        dev
+        gaming
 
-      desktop
-      dev
-      gaming
+        cachyos-eac
+        coolercontrol
+        sunshine
 
-      sunshine
-
-      nvidia
-      cachyos-eac
-    ];
+        btrfs
+        nvidia
+      ]);
   };
 }

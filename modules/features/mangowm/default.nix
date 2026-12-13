@@ -1,37 +1,68 @@
 {moduleWithSystem, ...}: {
   flake.nixosModules.mangowm = moduleWithSystem ({inputs', ...}: {
     pkgs,
+    lib,
     config,
     ...
   }: let
-    host = config.networking.hostName;
-    deviceConfig =
-      if host == "asahi"
-      then [./asahi.conf]
-      else if host == "nixos"
-      then [./nixos.conf]
-      else [];
+    cfg = config.mangowm;
   in {
-    programs.mango = {
-      enable = true;
-      package = inputs'.mango.packages.default.wrap {
-        sourcedFiles = deviceConfig;
+    options.mangowm = {
+      sourcedFiles = lib.mkOption {
+        type = lib.types.listOf lib.types.path;
+        default = [];
+        description = "Additional MangoWM configuration files to source.";
+      };
+
+      extraConfig = lib.mkOption {
+        type = lib.types.lines;
+        default = "";
+        description = "Inline MangoWM configuration appended after sourcedFiles.";
+      };
+
+      ddc.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Enable I2C access for DDC/CI external monitor control.";
+      };
+
+      package = lib.mkOption {
+        type = lib.types.nullOr lib.types.package;
+        default = null;
+        description = "Optional MangoWM package override passed into the wrapper.";
       };
     };
 
-    services.gnome.gnome-keyring.enable = true;
+    config = {
+      programs.mango = {
+        enable = true;
+        package = inputs'.mango.packages.default.wrap (
+          {
+            sourcedFiles =
+              cfg.sourcedFiles
+              ++ lib.optional (cfg.extraConfig != "") (pkgs.writeText "mango-extra.conf" cfg.extraConfig);
+          }
+          // lib.optionalAttrs (cfg.package != null) {
+            inherit (cfg) package;
+          }
+        );
+      };
 
-    security.soteria.enable = true;
-    security.pam.services.hyprlock = {};
+      services.gnome.gnome-keyring.enable = true;
 
-    hardware.i2c.enable = true;
-    users.users.${config.user.name}.extraGroups = [
-      "i2c"
-    ];
+      security.soteria.enable = true;
+      security.pam.services.hyprlock = {};
 
-    environment.systemPackages = [
-      pkgs.pwvucontrol
-      pkgs.nautilus
-    ];
+      hardware.i2c.enable = lib.mkIf cfg.ddc.enable true;
+      users.users.${config.user.name}.extraGroups = lib.mkIf cfg.ddc.enable [
+        "i2c"
+      ];
+
+      environment.sessionVariables.NIXOS_OZONE_WL = "1";
+
+      environment.systemPackages = [
+        pkgs.nautilus
+      ];
+    };
   });
 }

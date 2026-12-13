@@ -35,26 +35,18 @@
         "type": "github"
       }
     },
-    "fastfetch": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "wrappers": [
-          "wrappers"
-        ]
-      },
+    "crane_2": {
       "locked": {
-        "lastModified": 1796428670,
-        "narHash": "sha256-vrJV0hIDi1X6fGdKCw3U57z48J+OP1huIEcodbfFA1U=",
-        "owner": "toasterw",
-        "repo": "fastfetch",
-        "rev": "2087c26db3704ceb1fd05385ffe8eb7ae1226683",
+        "lastModified": 1796168165,
+        "narHash": "sha256-YWX0RjFUUEPLpV0YAtHc9YNWkcR8Y7RDJ97E5Dmo5gE=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "5b11710bb76ad7a97764dc630775a89d34d8c019",
         "type": "github"
       },
       "original": {
-        "owner": "toasterw",
-        "repo": "fastfetch",
+        "owner": "ipetkov",
+        "repo": "crane",
         "type": "github"
       }
     },
@@ -150,16 +142,10 @@
     },
     "kopuz": {
       "inputs": {
-        "crane": [
-          "crane"
-        ],
+        "crane": "crane_2",
         "kopuz-legacy": "kopuz-legacy",
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "rust-overlay": [
-          "rust-overlay"
-        ]
+        "nixpkgs": "nixpkgs",
+        "rust-overlay": "rust-overlay"
       },
       "locked": {
         "lastModified": 1796823240,
@@ -219,6 +205,22 @@
         "type": "github"
       }
     },
+    "librepods-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792171577,
+        "narHash": "sha256-R84mSviNoDAh5uQhUKBnsOf850E8fCHvDlWKWCBtZF4=",
+        "owner": "librepods-org",
+        "repo": "librepods",
+        "rev": "89356c08cea3db0b6b54792d9329d09a87cc85fa",
+        "type": "github"
+      },
+      "original": {
+        "owner": "librepods-org",
+        "repo": "librepods",
+        "type": "github"
+      }
+    },
     "mango": {
       "inputs": {
         "nixpkgs": [
@@ -267,18 +269,15 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
-        "owner": "nixos",
-        "repo": "nixpkgs",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
-        "type": "github"
+        "lastModified": 1796840808,
+        "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
+        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1139489.a349d4b3ce42/nixexprs.tar.xz"
       },
       "original": {
-        "owner": "nixos",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
       }
     },
     "nixpkgs-stable": {
@@ -294,6 +293,38 @@
         "owner": "NixOS",
         "ref": "nixos-26.11",
         "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1796541329,
+        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nvidia-vaapi-driver-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796913033,
+        "narHash": "sha256-UBrQMVqATt/T/gNuPcZN/Z6ftFHIV/WmlQ8Ug43TAo0=",
+        "owner": "elFarto",
+        "repo": "nvidia-vaapi-driver",
+        "rev": "c599fb8790d0bdaadf4f695bd52be6ce61962af9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "elFarto",
+        "repo": "nvidia-vaapi-driver",
         "type": "github"
       }
     },
@@ -325,23 +356,45 @@
       "inputs": {
         "cachyos-eac": "cachyos-eac",
         "crane": "crane",
-        "fastfetch": "fastfetch",
         "flake-compat": "flake-compat",
         "flake-parts": "flake-parts",
         "helium": "helium",
         "import-tree": "import-tree",
         "kopuz": "kopuz",
         "lanzaboote": "lanzaboote",
+        "librepods-src": "librepods-src",
         "mango": "mango",
         "nixos-apple-silicon": "nixos-apple-silicon",
-        "nixpkgs": "nixpkgs",
+        "nixpkgs": "nixpkgs_2",
         "nixpkgs-stable": "nixpkgs-stable",
-        "rust-overlay": "rust-overlay",
+        "nvidia-vaapi-driver-src": "nvidia-vaapi-driver-src",
+        "rust-overlay": "rust-overlay_2",
         "wings": "wings",
         "wrappers": "wrappers"
       }
     },
     "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "kopuz",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797093872,
+        "narHash": "sha256-qGbmxE1eJOYSeCiJwKjpc6Szh4Fn/G4E13Gd55hGqew=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "4e81a34ecf6f8bb19dd28a404b2682af0ae7f6f3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "rust-overlay_2": {
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
