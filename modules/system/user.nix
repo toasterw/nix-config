@@ -1,13 +1,21 @@
 {...}: {
   flake.nixosModules.user = {
-    pkgs,
     lib,
     config,
     ...
   }: {
-    options.user.name = lib.mkOption {
-      type = lib.types.str;
-      description = "Primary user account name.";
+    options.user = {
+      name = lib.mkOption {
+        type = lib.types.str;
+        default = "toaster";
+        description = "Primary user account name.";
+      };
+
+      flakePath = lib.mkOption {
+        type = lib.types.str;
+        default = "${config.users.users.${config.user.name}.home}/nix-config";
+        description = "Path to the NixOS flake configuration directory.";
+      };
     };
 
     config.users.users.${config.user.name} = {
@@ -15,10 +23,7 @@
       extraGroups = [
         "networkmanager"
         "wheel"
-        "uinput"
-        "input"
       ];
-      shell = pkgs.zsh;
     };
   };
 }

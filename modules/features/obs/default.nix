@@ -1,30 +1,17 @@
-{inputs, ...}: let
-  mkObs = pkgs:
-    inputs.wrappers.lib.wrapPackage {
-      inherit pkgs;
-      package = pkgs.wrapOBS {
-        plugins = with pkgs.obs-studio-plugins; [
-          wlrobs
-          obs-pipewire-audio-capture
-          obs-gstreamer
-          obs-vkcapture
-        ];
-      };
-      runtimePkgs = [
-        pkgs.ffmpeg-full
+{
+  flake.nixosModules.obs = {pkgs, ...}: {
+    programs.obs-studio = {
+      enable = true;
+      plugins = with pkgs.obs-studio-plugins; [
+        wlrobs
+        obs-pipewire-audio-capture
+        obs-gstreamer
+        obs-vkcapture
       ];
     };
-in {
-  flake.nixosModules.obs = {pkgs, ...}: {
-    environment.systemPackages = [
-      (mkObs pkgs)
-      pkgs.libva-vdpau-driver
-      pkgs.libva-utils
-      pkgs.ffmpeg-full
-    ];
-  };
 
-  perSystem = {pkgs, ...}: {
-    packages.obs = mkObs pkgs;
+    environment.systemPackages = [
+      pkgs.libva-utils
+    ];
   };
 }

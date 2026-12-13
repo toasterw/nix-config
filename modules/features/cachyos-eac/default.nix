@@ -1,18 +1,14 @@
 {inputs, ...}: {
-  flake.nixosModules.cachyos-eac = {lib, ...}: {
+  flake.nixosModules.cachyos-eac = {pkgs, ...}: {
     imports = [inputs.cachyos-eac.nixosModules.default];
 
-    cachyos-eac = {
-      enable = true;
-      nvidia.enable = true;
-      bootloader.removeKernelParams = ["acpi_enforce_resources=lax"];
-      extraConfig = {
-        boot.kernelModules = {
-          zenpower = lib.mkForce false;
-          it87 = lib.mkForce false;
-        };
-        boot.blacklistedKernelModules.k10temp = lib.mkForce false;
-      };
-    };
+    assertions = [
+      {
+        assertion = pkgs.stdenv.hostPlatform.isx86_64 && pkgs.stdenv.hostPlatform.isLinux;
+        message = "cachyos-eac is only supported on x86_64-linux.";
+      }
+    ];
+
+    cachyos-eac.enable = true;
   };
 }

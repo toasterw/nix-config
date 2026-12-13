@@ -1,11 +1,16 @@
 {...}: {
-  flake.nixosModules.docker = {...}: {
+  flake.nixosModules.docker = {
+    lib,
+    config,
+    ...
+  }: {
     virtualisation.docker = {
       enable = true;
-      storageDriver = "btrfs";
-      daemon = {
-        settings.features.cdi = true;
-      };
+      storageDriver = lib.mkDefault null;
+      enableOnBoot = lib.mkDefault false;
+      autoPrune.enable = lib.mkDefault true;
     };
+
+    users.users.${config.user.name}.extraGroups = ["docker"];
   };
 }

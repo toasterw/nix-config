@@ -1,11 +1,18 @@
-{moduleWithSystem, ...}: {
+{
+  inputs,
+  moduleWithSystem,
+  ...
+}: {
   flake.nixosModules.fastfetch = moduleWithSystem ({self', ...}: {
     environment.systemPackages = [
       self'.packages.fastfetch
     ];
   });
 
-  perSystem = {inputs', ...}: {
-    packages.fastfetch = inputs'.fastfetch.packages.default;
+  perSystem = {pkgs, ...}: {
+    packages.fastfetch = inputs.wrappers.wrappers.fastfetch.wrap {
+      inherit pkgs;
+      settings = builtins.fromJSON (builtins.readFile ./config.json);
+    };
   };
 }

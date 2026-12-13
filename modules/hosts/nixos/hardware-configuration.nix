@@ -1,12 +1,7 @@
 {
-  self,
-  inputs,
-  ...
-}: {
-  flake.nixosModules.nixos-hardware = {
+  hosts.nixos.hardware = {
     config,
     lib,
-    pkgs,
     modulesPath,
     ...
   }: {
@@ -22,9 +17,7 @@
       "thunderbolt"
       "usbhid"
     ];
-    boot.initrd.kernelModules = [];
     boot.kernelModules = ["kvm-amd"];
-    boot.extraModulePackages = [];
 
     fileSystems."/" = {
       device = "/dev/disk/by-uuid/eb1099d2-91b7-4c88-a8ea-3847dc670b8c";
@@ -73,8 +66,6 @@
       device = "192.168.0.10:/mnt/NAS/Jellyfin";
       fsType = "nfs4";
     };
-
-    swapDevices = [];
 
     nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
     hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;

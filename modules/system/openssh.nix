@@ -6,6 +6,8 @@
         PasswordAuthentication = false;
         KbdInteractiveAuthentication = false;
         PermitRootLogin = "no";
+        X11Forwarding = false;
+        AllowUsers = [config.user.name];
       };
     };
 

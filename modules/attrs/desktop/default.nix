@@ -6,18 +6,16 @@
     bluetooth
     fonts
 
-    coolercontrol
     discord
     fastfetch
     helium
-    kde
     kitty
     kopuz
+    localsend
     ly
     mangowm
     obs
     tailscale
-    zed
   ];
 in {
   flake.nixosModules.desktop = {pkgs, ...}: {
@@ -29,7 +27,6 @@ in {
       jellyfin-mpv-shim
       ladybird
       libreoffice-qt
-      localsend
       losslesscut
       mpv
       nvtop

@@ -1,37 +1,26 @@
 {
-  flake.nixosModules.kde = {pkgs, ...}: {
+  flake.nixosModules.kde = {
+    pkgs,
+    lib,
+    ...
+  }: {
     services.desktopManager.plasma6 = {
       enable = true;
     };
 
+    programs.kde-pim.enable = false;
+
     environment.plasma6.excludePackages = with pkgs.kdePackages; [
       kate
-      kwrited
-
       elisa
-      dragon
-
-      kalk
-      kmail
-      kontact
-      korganizer
-      kaddressbook
-      kleopatra
       khelpcenter
-
       plasma-browser-integration
-
       konsole
-
-      kpat
-
       discover
     ];
 
-    programs.kdeconnect.enable = true;
+    programs.kdeconnect.enable = lib.mkDefault false;
 
     environment.sessionVariables.NIXOS_OZONE_WL = "1";
-
-    security.pam.services.login.kwallet.enable = true;
   };
 }

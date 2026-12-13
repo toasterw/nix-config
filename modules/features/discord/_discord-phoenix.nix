@@ -96,6 +96,17 @@
     hash = "sha256-usV5dQ+7CKx8XOsy/3BLofog3NO3ZAX6UsiBYj0540M=";
   };
 
+  findHostBin = ''
+    if [ -f "$out/opt/discord-phoenix/bin/discord-phoenix" ]; then
+      hostBin="$out/opt/discord-phoenix/bin/discord-phoenix"
+    elif [ -f "$out/opt/discord-phoenix/bin/DiscordDevelopment" ]; then
+      hostBin="$out/opt/discord-phoenix/bin/DiscordDevelopment"
+    else
+      echo "Expected bin/discord-phoenix or bin/DiscordDevelopment in full.distro" >&2
+      exit 1
+    fi
+  '';
+
   updateScript = writeShellScript "update-discord-phoenix" ''
     set -euo pipefail
     target="''${1:-modules/features/discord/_discord-phoenix.nix}"
@@ -250,14 +261,7 @@ in
       mkdir -p "$out/opt/discord-phoenix" "$out/bin"
       ${brotli}/bin/brotli -d < "$src" | tar xf - --strip-components=1 -C "$out/opt/discord-phoenix"
 
-      if [ -f "$out/opt/discord-phoenix/bin/discord-phoenix" ]; then
-        hostBin="$out/opt/discord-phoenix/bin/discord-phoenix"
-      elif [ -f "$out/opt/discord-phoenix/bin/DiscordDevelopment" ]; then
-        hostBin="$out/opt/discord-phoenix/bin/DiscordDevelopment"
-      else
-        echo "Expected bin/discord-phoenix or bin/DiscordDevelopment in full.distro" >&2
-        exit 1
-      fi
+      ${findHostBin}
 
       chmod +x "$hostBin"
 
@@ -273,7 +277,12 @@ in
       ' "${patcherSrc}/src/native/host.ts" "$hostBin"
 
       mkdir -p "$out/share"
-      ln -s "$out/opt/discord-phoenix/share/doc" "$out/share/doc"
+      if [ -d "$out/opt/discord-phoenix/share/doc" ]; then
+        ln -s "$out/opt/discord-phoenix/share/doc" "$out/share/doc"
+      fi
+      if [ -d "$out/opt/discord-phoenix/share/icons" ]; then
+        ln -s "$out/opt/discord-phoenix/share/icons" "$out/share/icons"
+      fi
 
       runHook postInstall
     '';
@@ -283,10 +292,12 @@ in
     '';
 
     postFixup = ''
-      if [ -f "$out/opt/discord-phoenix/bin/discord-phoenix" ]; then
-        hostBin="$out/opt/discord-phoenix/bin/discord-phoenix"
-      else
-        hostBin="$out/opt/discord-phoenix/bin/DiscordDevelopment"
+      ${findHostBin}
+
+      if [ -d "$out/share/icons" ]; then
+        chmod u+w "$out/share/applications/discord-phoenix.desktop"
+        substituteInPlace "$out/share/applications/discord-phoenix.desktop" \
+          --replace-fail "Icon=discord" "Icon=com.discord.libdiscord"
       fi
 
       makeShellWrapper "$hostBin" "$out/bin/discord-phoenix" \

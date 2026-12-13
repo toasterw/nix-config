@@ -1,11 +1,18 @@
 {
-  flake.nixosModules.sunshine = {...}: {
+  flake.nixosModules.sunshine = {
+    lib,
+    config,
+    ...
+  }: {
     services.sunshine = {
       enable = true;
-      autoStart = true;
-      capSysAdmin = true;
+      capSysAdmin = lib.mkDefault false;
       openFirewall = true;
     };
+
+    users.users.${config.user.name}.extraGroups = [
+      "uinput"
+    ];
 
     # Enable access to DS5 for Sunshine emulation
     services.udev.extraRules = ''

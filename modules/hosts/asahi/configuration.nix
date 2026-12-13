@@ -1,7 +1,24 @@
-{...}: {
-  flake.nixosModules.asahi-configuration = {...}: {
-    user.name = "toaster";
+{
+  hosts.asahi.configuration = {pkgs, ...}: let
+    patchedWlroots = pkgs.wlroots_0_20.overrideAttrs (old: {
+      postPatch =
+        (old.postPatch or "")
+        + ''
+          substituteInPlace types/output/output.c \
+            --replace-fail ".render_format = DRM_FORMAT_XRGB8888," \
+                           ".render_format = DRM_FORMAT_ARGB8888,"
+        '';
+    });
+
+    patchedMango = pkgs.mango.override {
+      wlroots_0_20 = patchedWlroots;
+      scenefx = pkgs.scenefx.override {
+        wlroots_0_20 = patchedWlroots;
+      };
+    };
+  in {
     networking.hostName = "asahi";
+    system.stateVersion = "26.11";
 
     bootloader.canTouchEfiVariables = false;
 
@@ -27,28 +44,16 @@
     '';
 
     networking.networkmanager.wifi.backend = "iwd";
-    networking.wireless.iwd.enable = true;
 
     services.upower.enable = true;
     services.power-profiles-daemon.enable = true;
 
-    helium.extraFlags = {
-      "--disable-features" = "WaylandFractionalScaleV1";
-    };
+    helium.disableFeatures = ["WaylandFractionalScaleV1"];
 
-    nixpkgs.overlays = [
-      (final: prev: {
-        wlroots_0_20 = prev.wlroots_0_20.overrideAttrs (old: {
-          postPatch =
-            (old.postPatch or "")
-            + ''
-              substituteInPlace types/output/output.c \
-                --replace-fail ".render_format = DRM_FORMAT_XRGB8888," \
-                               ".render_format = DRM_FORMAT_ARGB8888,"
-            '';
-        });
-      })
-    ];
+    mangowm = {
+      sourcedFiles = [./mango.conf];
+      package = patchedMango;
+    };
 
     environment.sessionVariables.WLR_RENDERER_ALLOW_SOFTWARE = "1";
   };

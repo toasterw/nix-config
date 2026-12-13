@@ -3,29 +3,29 @@
   moduleWithSystem,
   ...
 }: {
-  flake.nixosModules.librepods = moduleWithSystem ({self', ...}: {
+  flake.nixosModules.librepods = moduleWithSystem ({self', ...}: {pkgs, ...}: {
+    assertions = [
+      {
+        assertion = pkgs.stdenv.hostPlatform.isLinux;
+        message = "librepods is only supported on Linux.";
+      }
+    ];
+
     environment.systemPackages = [
       self'.packages.librepods
     ];
   });
 
-  perSystem = {pkgs, ...}: {
-    packages.librepods = inputs.wrappers.lib.wrapPackage {
-      inherit pkgs;
-      package = pkgs.librepods;
-      overrides = [
-        {
-          type = "overrideAttrs";
-          data = old: {
-            src = pkgs.fetchFromGitHub {
-              owner = "librepods-org";
-              repo = "librepods";
-              tag = "v1.0.4";
-              hash = "sha256-R84mSviNoDAh5uQhUKBnsOf850E8fCHvDlWKWCBtZF4=";
-            };
-          };
-        }
-      ];
+  perSystem = {
+    pkgs,
+    lib,
+    ...
+  }: {
+    packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+      librepods = pkgs.librepods.overrideAttrs (_: {
+        version = "1.0.4-unstable-${inputs.librepods-src.shortRev or "dirty"}";
+        src = inputs.librepods-src;
+      });
     };
   };
 }

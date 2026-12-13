@@ -1,18 +1,14 @@
-{
-  inputs,
-  moduleWithSystem,
-  ...
-}: {
+{moduleWithSystem, ...}: {
   flake.nixosModules.discord = moduleWithSystem ({self', ...}: {
     pkgs,
     lib,
     ...
   }: {
     environment.systemPackages =
-      lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
+      lib.optionals (pkgs.stdenv.hostPlatform.isx86_64 && pkgs.stdenv.hostPlatform.isLinux) [
         self'.packages.discord
       ]
-      ++ [
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
         self'.packages.discord-phoenix
       ];
   });
@@ -46,17 +42,6 @@
         + ''
           ${pkgs.findutils}/bin/find "$out/opt/Discord/modules" \
             -name 'discord_krisp.node' -exec ${discordPatcher} {} \;
-
-          # Discord 1.0.171 removed the legacy JS moduleUpdater (which honored
-          # SKIP_MODULE_UPDATE + ~/.config/discord/<ver>/modules). Point the new
-          # loader directly at our Nix store modules dir.
-          ${pkgs.jq}/bin/jq \
-            --arg root "$out/opt/Discord/modules" \
-            '. + {disableUpdater: true, localModulesRoot: $root}' \
-            "$out/opt/Discord/resources/build_info.json" \
-            > "$out/opt/Discord/resources/build_info.json.tmp"
-          mv "$out/opt/Discord/resources/build_info.json.tmp" \
-            "$out/opt/Discord/resources/build_info.json"
         '';
     });
 
@@ -67,23 +52,18 @@
     discordPhoenix = pkgs.callPackage ./_discord-phoenix.nix {};
   in {
     packages =
-      lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 {
-        discord = inputs.wrappers.lib.wrapPackage {
-          inherit pkgs;
-          package = patchedDiscord;
-          aliases = ["discord"];
-        };
+      lib.optionalAttrs (pkgs.stdenv.hostPlatform.isx86_64 && pkgs.stdenv.hostPlatform.isLinux) {
+        discord = patchedDiscord;
       }
-      // {
-        discord-phoenix = inputs.wrappers.lib.wrapPackage {
-          inherit pkgs;
-          package = discordPhoenix;
-        };
+      // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        discord-phoenix = discordPhoenix;
       };
 
-    apps.update-discord-phoenix = {
-      type = "app";
-      program = "${discordPhoenix.passthru.updateScript}";
+    apps = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+      update-discord-phoenix = {
+        type = "app";
+        program = "${discordPhoenix.passthru.updateScript}";
+      };
     };
   };
 }
