@@ -1,0 +1,44 @@
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+seconds_per_rotation = 2;
+logo_height_ratio = 0.18;
+
+logo.raw = Image("logo.png");
+logo.height = 0;
+logo.sprite = Sprite();
+
+fun update_logo() {
+  h = Window.GetHeight();
+  if (h > 0 && h != logo.height) {
+    logo.height = h;
+    size = Math.Int(h * logo_height_ratio);
+    logo.image = logo.raw.Scale(size, size);
+    logo.sprite.SetImage(logo.image);
+    logo.sprite.SetX(Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
+    logo.sprite.SetY(Window.GetY() + Window.GetHeight() / 2 - logo.image.GetHeight() / 2);
+  }
+}
+
+update_logo();
+Plymouth.SetDisplayHotplugFunction(update_logo);
+
+angle = 0;
+step = (2 * Math.Pi) / (50 * seconds_per_rotation);
+
+fun refresh_callback() {
+  update_logo();
+  if (logo.height <= 0) {
+    return;
+  }
+  global.angle += step;
+  if (global.angle >= 2 * Math.Pi) {
+    global.angle -= 2 * Math.Pi;
+  }
+  rotated = logo.image.Rotate(global.angle);
+  logo.sprite.SetImage(rotated);
+  logo.sprite.SetX(Window.GetX() + Window.GetWidth() / 2 - rotated.GetWidth() / 2);
+  logo.sprite.SetY(Window.GetY() + Window.GetHeight() / 2 - rotated.GetHeight() / 2);
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=NixOS
+Description=Minimal NixOS boot splash with spinning centered logo
+ModuleName=script
+
+[script]
+ImageDir=@imageDir@
+ScriptFile=@imageDir@/nixos.script
