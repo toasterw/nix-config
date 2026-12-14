@@ -13,6 +13,7 @@
         dev
 
         fex
+        plymouth
 
         btrfs
       ]);
