@@ -4,8 +4,8 @@
       enable = true;
       x11Support = false;
       settings = {
-        load = false;
-        save = false;
+        # Workaround for upstream nixpkgs bug where ly.nix references removed finalConfig.tty
+        tty = 1;
       };
     };
 
