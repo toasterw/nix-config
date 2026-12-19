@@ -40,6 +40,9 @@
 
     kopuz = {
       url = "github:kopuz-org/kopuz";
+      inputs.crane.follows = "crane";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rust-overlay.follows = "rust-overlay";
     };
 
     mango = {
