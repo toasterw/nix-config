@@ -10,6 +10,7 @@
 
     git
     gpg
+    iperf3
     zsh
   ];
 in {
