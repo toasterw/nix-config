@@ -19,12 +19,16 @@ in {
 
     boot.tmp.useTmpfs = true;
 
-    # Avoid find_vmap_area spinlock soft lockups during concurrent ZFS reads (hardened_usercopy)
-    # and cap ZFS ARC at 48 GiB (out of 125 GiB) to leave headroom for services and builds.
+    # - hardened_usercopy=off: avoids find_vmap_area spinlock soft lockups on concurrent ZFS reads
+    # - zfs_arc_max: caps ZFS ARC at 48 GiB (out of 125 GiB)
+    # - nvme.max_host_mem_size_mb=64 & default_ps_max_latency_us=0: fixes WD_BLACK SN770 HMB/APST controller drops
+    # - video=1024x768@60: matches a supported DP-3 fallback mode so fb0 isn't cropped/zoomed
     boot.kernelParams = [
       "hardened_usercopy=off"
       "zfs.zfs_arc_max=${toString (48 * 1024 * 1024 * 1024)}"
-      "video=2560x1440M@60"
+      "nvme.max_host_mem_size_mb=64"
+      "nvme_core.default_ps_max_latency_us=0"
+      "video=1024x768@60"
     ];
 
     services.postgresql.package = pkgs.postgresql_19;
