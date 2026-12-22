@@ -10,6 +10,7 @@ in {
     ...
   }: let
     torrentsDir = "${vars.mediaDir}/torrents";
+    torrentingPort = 48921;
     mediaMountUnit = "${utils.escapeSystemdPath vars.mediaDir}.mount";
     mediaGid = config.users.groups.media.gid;
     hasProtonKey = config.sops.secrets ? "protonvpn/wg-private-key";
@@ -30,6 +31,18 @@ in {
     networking.nat = {
       enable = true;
       internalInterfaces = ["ve-qbittorrent"];
+      forwardPorts = lib.mkIf (!hasProtonKey) [
+        {
+          sourcePort = torrentingPort;
+          proto = "tcp";
+          destination = "10.200.0.2:${toString torrentingPort}";
+        }
+        {
+          sourcePort = torrentingPort;
+          proto = "udp";
+          destination = "10.200.0.2:${toString torrentingPort}";
+        }
+      ];
     };
 
     systemd.services."container@qbittorrent" = {
@@ -94,6 +107,7 @@ in {
         qbittorrent = {
           mediaGroup = "media";
           downloadDir = torrentsDir;
+          torrentingPort = lib.mkIf (!hasProtonKey) torrentingPort;
           allowedLocalSubnets = vars.trustedSubnets ++ ["10.200.0.0/24"];
         };
 

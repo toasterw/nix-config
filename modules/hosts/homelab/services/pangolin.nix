@@ -58,6 +58,7 @@ in {
         qbit.upstream = "10.200.0.2:8080";
         cache.upstream = "127.0.0.1:8085";
         homeassistant.upstream = "127.0.0.1:8123";
+        dns.upstream = "127.0.0.1:8053";
       };
     };
   };

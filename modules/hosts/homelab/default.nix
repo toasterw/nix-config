@@ -14,6 +14,7 @@
       samba
       intel-arc
       pangolin
+      pihole
       jellyfin
       navidrome
       servarr

@@ -20,8 +20,8 @@
       in ''
         ${tool} -C DOCKER-USER -i ${q} -j ACCEPT 2>/dev/null \
           || ${tool} -I DOCKER-USER 1 -i ${q} -j ACCEPT
-        ${tool} -C DOCKER-USER -o ${q} -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null \
-          || ${tool} -I DOCKER-USER 1 -o ${q} -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        ${tool} -C DOCKER-USER -o ${q} -m conntrack --ctstate RELATED,ESTABLISHED,DNAT -j ACCEPT 2>/dev/null \
+          || ${tool} -I DOCKER-USER 1 -o ${q} -m conntrack --ctstate RELATED,ESTABLISHED,DNAT -j ACCEPT
       '') (lib.reverseList (lib.unique ifaces));
   in {
     key = "flake.modules.nixos.docker";

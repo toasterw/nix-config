@@ -126,6 +126,9 @@
           };
         };
 
+        networking.firewall.allowedUDPPorts =
+          lib.optional (cfg.openFirewall && cfg.torrentingPort != null) cfg.torrentingPort;
+
         systemd.services.qbittorrent = {
           after = lib.optional (effectiveBindToUnit != null) effectiveBindToUnit;
           bindsTo = lib.optional (effectiveBindToUnit != null) effectiveBindToUnit;
