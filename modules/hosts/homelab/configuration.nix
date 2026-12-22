@@ -66,6 +66,15 @@ in {
     boot.zfs.requestEncryptionCredentials = ["${vars.pool}/immich"];
 
     fileSystems = {
+      "/var/lib" = {
+        device = "nvme/lib";
+        fsType = "zfs";
+        neededForBoot = true;
+      };
+      "/var/cache" = {
+        device = "nvme/cache";
+        fsType = "zfs";
+      };
       "${vars.mediaDir}" = mkZfsMount "media";
       "${vars.storageDir}" = mkZfsMount "storage";
       "${vars.immichDir}" = mkZfsMount "immich";
@@ -78,6 +87,15 @@ in {
     };
 
     services.sanoid.datasets = {
+      "nvme/lib" = {
+        hourly = 0;
+        daily = 3;
+        weekly = 0;
+        monthly = 0;
+        yearly = 0;
+        autosnap = true;
+        autoprune = true;
+      };
       "${vars.pool}/media".use_template = ["media"];
       "${vars.pool}/storage".use_template = ["standard"];
       "${vars.pool}/immich".use_template = ["standard"];
@@ -120,8 +138,11 @@ in {
     };
 
     wireguard-server = {
+      enable = true;
       externalInterface = vars.lanInterface;
       listenPort = 51821;
+      privateKeyFile = config.sops.secrets."wireguard-server/private-key".path;
+      trustInterface = true;
     };
 
     docker = {
@@ -129,6 +150,25 @@ in {
         ["ve-qbittorrent"]
         ++ lib.optional wgCfg.enable wgCfg.interfaceName;
       trustedForwardInterfaces6 = lib.optional (wgCfg.enable && wgCfg.address6 != null) wgCfg.interfaceName;
+    };
+
+    sops = {
+      defaultSopsFile = ../../../secrets/homelab.yaml;
+      secrets = {
+        "acme/env".restartUnits = ["traefik.service"];
+        "attic/env".restartUnits = ["atticd.service"];
+        "attic/push-token" = {};
+        "bazarr/api-key".restartUnits = ["bazarr.service"];
+        "bazarr/flask-secret".restartUnits = ["bazarr.service"];
+        "pangolin/env".restartUnits = ["pangolin.service" "gerbil.service"];
+        "prowlarr/env".restartUnits = ["prowlarr.service"];
+        "radarr/api-key".restartUnits = ["bazarr.service"];
+        "radarr/env".restartUnits = ["radarr.service"];
+        "sonarr/api-key".restartUnits = ["bazarr.service"];
+        "sonarr/env".restartUnits = ["sonarr.service"];
+        "vaultwarden/env".restartUnits = ["vaultwarden.service"];
+        "wireguard-server/private-key".restartUnits = ["systemd-networkd.service"];
+      };
     };
   };
 }

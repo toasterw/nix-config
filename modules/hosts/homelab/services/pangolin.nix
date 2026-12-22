@@ -11,8 +11,10 @@ in {
     services.pangolin = {
       baseDomain = vars.domain;
       letsEncryptEmail = vars.email;
+      dnsProvider = "cloudflare";
       environmentFile = lib.mkIf (hasSecret "pangolin/env") config.sops.secrets."pangolin/env".path;
       settings = {
+        domains.domain1.prefer_wildcard_cert = hasSecret "acme/env";
         app = {
           log_level = "info";
           telemetry.anonymous_usage = true;
@@ -41,8 +43,22 @@ in {
       };
     };
 
-    services.traefik.staticConfigOptions.serversTransport.insecureSkipVerify = true;
+    services.traefik = {
+      environmentFiles = lib.mkIf (hasSecret "acme/env") [config.sops.secrets."acme/env".path];
+      staticConfigOptions.serversTransport.insecureSkipVerify = true;
+    };
 
-    pangolin.localRoutes.allowedSubnets = vars.trustedSubnets;
+    pangolin.localRoutes = {
+      allowedSubnets = vars.trustedSubnets;
+      routes = {
+        sonarr.upstream = "127.0.0.1:8989";
+        radarr.upstream = "127.0.0.1:7878";
+        prowlarr.upstream = "127.0.0.1:9696";
+        bazarr.upstream = "127.0.0.1:6767";
+        qbit.upstream = "10.200.0.2:8080";
+        cache.upstream = "127.0.0.1:8085";
+        homeassistant.upstream = "127.0.0.1:8123";
+      };
+    };
   };
 }

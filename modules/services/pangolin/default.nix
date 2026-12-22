@@ -10,6 +10,13 @@
     hasAllowList = cfg.localRoutes.allowedSubnets != [];
     hasLanOnly = lib.any (r: r.lanOnly) (lib.attrValues cfg.localRoutes.routes);
     enableLanMiddleware = hasLanOnly && hasAllowList;
+    preferWildcard = pangolinCfg.settings.domains.domain1.prefer_wildcard_cert or false;
+    wildcardDomains = [
+      {
+        main = pangolinCfg.baseDomain;
+        sans = ["*.${pangolinCfg.baseDomain}"];
+      }
+    ];
 
     mkUrl = upstream:
       if lib.hasPrefix "http://" upstream || lib.hasPrefix "https://" upstream
@@ -48,7 +55,13 @@
           entryPoints = ["websecure"];
           middlewares = lanMiddleware;
           service = "local-${name}";
-          tls.certResolver = "letsencrypt";
+          tls =
+            {
+              certResolver = "letsencrypt";
+            }
+            // lib.optionalAttrs preferWildcard {
+              domains = wildcardDomains;
+            };
         };
       })
       cfg.localRoutes.routes;
@@ -95,6 +108,16 @@
 
         services.gerbil.port = lib.mkDefault 3014;
       }
+
+      (lib.mkIf (pangolinCfg.enable && preferWildcard) {
+        services.traefik = {
+          # Query public DNS for DNS-01 propagation checks so split-horizon LAN DNS doesn't interfere.
+          staticConfigOptions.certificatesResolvers.letsencrypt.acme.dnsChallenge.resolvers =
+            lib.mkDefault ["1.1.1.1:53" "9.9.9.9:53"];
+          # Work around upstream nixpkgs pangolin.nix passing `sans` as a string in a separate attrset.
+          dynamicConfigOptions.http.routers.next-router.tls.domains = lib.mkForce wildcardDomains;
+        };
+      })
 
       (lib.mkIf (pangolinCfg.enable && hasRoutes) {
         services.traefik.dynamicConfigOptions.http = lib.mkMerge [
