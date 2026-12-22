@@ -38,7 +38,7 @@ in {
 
     services.navidrome.settings.MusicFolder = "${vars.mediaDir}/music";
 
-    services.immich.mediaLocation = vars.immichDir;
+    services.immich.mediaLocation = "${vars.immichDir}/library";
 
     systemd.services.jellyfin.unitConfig.RequiresMountsFor = [vars.mediaDir];
   };

@@ -4,6 +4,7 @@ in {
   flake.modules.nixos."hosts/homelab" = {
     config,
     lib,
+    pkgs,
     ...
   }: let
     mkZfsMount = dataset: {
@@ -15,6 +16,8 @@ in {
   in {
     networking.hostName = "homelab";
     system.stateVersion = "26.11";
+
+    services.postgresql.package = pkgs.postgresql_19;
 
     systemd.network.netdevs."10-lan-vlan" = lib.mkIf (vars.lanVlanId != null) {
       netdevConfig = {

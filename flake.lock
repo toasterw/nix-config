@@ -295,6 +295,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-immich": {
+      "locked": {
+        "lastModified": 1797883366,
+        "narHash": "sha256-ufrQ/nyRq8251TLPyeGbGRYB17YQyVKygFs4BUz4sXM=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "023fba1950b9f4cfeba59b9e97184c55d8348c64",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "023fba1950b9f4cfeba59b9e97184c55d8348c64",
+        "type": "github"
+      }
+    },
     "nixpkgs-stable": {
       "locked": {
         "lastModified": 1797808816,
@@ -384,6 +400,7 @@
         "nix-darwin": "nix-darwin",
         "nixos-apple-silicon": "nixos-apple-silicon",
         "nixpkgs": "nixpkgs",
+        "nixpkgs-immich": "nixpkgs-immich",
         "nixpkgs-stable": "nixpkgs-stable",
         "nvidia-vaapi-driver-src": "nvidia-vaapi-driver-src",
         "pterodactyl-panel-src": "pterodactyl-panel-src",

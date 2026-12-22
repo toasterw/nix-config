@@ -1,15 +1,24 @@
-{
+{inputs, ...}: {
   flake.modules.nixos.immich = {
     lib,
+    pkgs,
     config,
     ...
   }: let
     hwAccel = config.hardware.graphics.enable;
+    immichPkgs = import inputs.nixpkgs-immich {
+      inherit (pkgs.stdenv.hostPlatform) system;
+      config.allowUnfree = true;
+    };
   in {
+    disabledModules = ["services/web-apps/immich.nix"];
+    imports = ["${inputs.nixpkgs-immich}/nixos/modules/services/web-apps/immich.nix"];
+
     users.groups.media = lib.mkDefault {};
 
     services.immich = {
       enable = true;
+      package = lib.mkDefault immichPkgs.immich;
       host = lib.mkDefault "127.0.0.1";
       port = lib.mkDefault 2283;
       openFirewall = lib.mkDefault false;
