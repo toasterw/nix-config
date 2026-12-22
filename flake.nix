@@ -97,6 +97,11 @@
       url = "github:pterodactyl/panel/v2.0.0";
       flake = false;
     };
+
+    badger-src = {
+      url = "github:fosrl/badger/v1.2.0";
+      flake = false;
+    };
   };
 
   outputs = inputs:

@@ -1,4 +1,4 @@
-{
+{inputs, ...}: {
   flake.modules.nixos.pangolin = {
     lib,
     config,
@@ -6,6 +6,8 @@
   }: let
     cfg = config.pangolin;
     pangolinCfg = config.services.pangolin;
+    traefikDataDir = config.services.traefik.dataDir;
+    badgerSrc = inputs.badger-src;
     hasRoutes = cfg.localRoutes.routes != {};
     hasAllowList = cfg.localRoutes.allowedSubnets != [];
     hasLanOnly = lib.any (r: r.lanOnly) (lib.attrValues cfg.localRoutes.routes);
@@ -108,6 +110,22 @@
 
         services.gerbil.port = lib.mkDefault 3014;
       }
+
+      (lib.mkIf pangolinCfg.enable {
+        # Load fosrl/badger locally from the Nix store instead of phoning home to plugins.traefik.io on every start.
+        services.traefik.staticConfigOptions.experimental = {
+          plugins = lib.mkForce {};
+          localPlugins.badger.moduleName = "github.com/fosrl/badger";
+        };
+
+        systemd.tmpfiles.rules = [
+          "d ${traefikDataDir}/plugins-local 0750 traefik fossorial -"
+          "d ${traefikDataDir}/plugins-local/src 0750 traefik fossorial -"
+          "d ${traefikDataDir}/plugins-local/src/github.com 0750 traefik fossorial -"
+          "d ${traefikDataDir}/plugins-local/src/github.com/fosrl 0750 traefik fossorial -"
+          "L+ ${traefikDataDir}/plugins-local/src/github.com/fosrl/badger - - - - ${badgerSrc}"
+        ];
+      })
 
       (lib.mkIf (pangolinCfg.enable && preferWildcard) {
         services.traefik = {

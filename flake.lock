@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "badger-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1749054946,
+        "narHash": "sha256-iHL2amAuiiufb9hlokRP14wHq2Ei2eQdUlYP4FmpS9o=",
+        "owner": "fosrl",
+        "repo": "badger",
+        "rev": "d553b6ca776f0f8046b3429c3c084b530412ae2b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "fosrl",
+        "ref": "v1.2.0",
+        "repo": "badger",
+        "type": "github"
+      }
+    },
     "cachyos-eac": {
       "inputs": {
         "nixpkgs": [
@@ -155,11 +172,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797886964,
-        "narHash": "sha256-0o4VBLNYQHHQ6gcx2LgLdHG3ulL5G0tAm43P2NM3bwQ=",
+        "lastModified": 1797940103,
+        "narHash": "sha256-c6rUd/VLAK5010SDaRphRg/yg08FX20KrrThSJZ6sGw=",
         "owner": "kopuz-org",
         "repo": "kopuz",
-        "rev": "59425caeb7fe4117384fde11480ef6c3bd543305",
+        "rev": "9f5d3f0bea4735d50aa26ce34e2f5650ec9c4828",
         "type": "github"
       },
       "original": {
@@ -386,6 +403,7 @@
     },
     "root": {
       "inputs": {
+        "badger-src": "badger-src",
         "cachyos-eac": "cachyos-eac",
         "crane": "crane",
         "discord-phoenix": "discord-phoenix",
