@@ -38,7 +38,7 @@ in {
     users.users.admin.extraGroups = ["media"];
 
     zfs = {
-      hostId = "a1b2c3d4";
+      hostId = "76aea408";
       poolName = vars.pool;
     };
 

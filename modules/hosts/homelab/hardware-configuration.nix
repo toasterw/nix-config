@@ -1,10 +1,54 @@
 {
-  flake.modules.nixos."hosts/homelab" = {lib, ...}: {
-    nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+  flake.modules.nixos."hosts/homelab" = {
+    config,
+    lib,
+    modulesPath,
+    ...
+  }: {
+    imports = [
+      (modulesPath + "/installer/scan/not-detected.nix")
+    ];
+
+    boot.initrd.availableKernelModules = ["nvme" "xhci_pci" "ahci" "usb_storage" "sd_mod"];
+    boot.initrd.kernelModules = [];
+    boot.kernelModules = ["kvm-amd"];
+    boot.extraModulePackages = [];
 
     fileSystems."/" = {
-      device = "/dev/disk/by-label/nixos";
-      fsType = "ext4";
+      device = "zpool/root";
+      fsType = "zfs";
+      options = ["zfsutil"];
     };
+
+    fileSystems."/nix" = {
+      device = "zpool/nix";
+      fsType = "zfs";
+      options = ["zfsutil"];
+    };
+
+    fileSystems."/var" = {
+      device = "zpool/var";
+      fsType = "zfs";
+      options = ["zfsutil"];
+    };
+
+    fileSystems."/home" = {
+      device = "zpool/home";
+      fsType = "zfs";
+      options = ["zfsutil"];
+    };
+
+    fileSystems."/boot" = {
+      device = "/dev/disk/by-uuid/69E2-E212";
+      fsType = "vfat";
+      options = ["fmask=0022" "dmask=0022"];
+    };
+
+    swapDevices = [
+      {device = "/dev/disk/by-uuid/c763540f-a7b0-4153-8dfd-4538d14bf1cb";}
+    ];
+
+    nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+    hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
   };
 }
