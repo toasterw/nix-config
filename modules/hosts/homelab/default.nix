@@ -17,6 +17,7 @@
       pihole
       jellyfin
       navidrome
+      tracearr
       servarr
       seerr
       immich

@@ -7,7 +7,10 @@ in {
       webHostName = "dns.${vars.domain}";
       webBindAddress = "127.0.0.1:8053";
       disableWebPassword = true;
-      wildcardRewrites.${vars.domain} = "192.168.2.10";
+      wildcardRewrites.${vars.domain} = [
+        vars.homelabIpv4
+        vars.homelabIpv6
+      ];
     };
   };
 }

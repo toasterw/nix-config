@@ -8,7 +8,13 @@ in {
   }: let
     cfg = config.pihole;
     hasAllowedSubnets = cfg.allowedSubnets != [];
-    rewriteLines = lib.mapAttrsToList (domain: ip: "address=/${domain}/${ip}") cfg.wildcardRewrites;
+    rewriteLines = lib.concatLists (
+      lib.mapAttrsToList (
+        domain: ips:
+          map (ip: "address=/${domain}/${ip}") (lib.toList ips)
+      )
+      cfg.wildcardRewrites
+    );
   in {
     key = "flake.modules.nixos.pihole";
 
@@ -45,15 +51,17 @@ in {
         default = [
           "1.1.1.1"
           "9.9.9.9"
+          "2606:4700:4700::1111"
+          "2620:fe::fe"
         ];
-        description = "Upstream DNS servers.";
+        description = "Upstream DNS servers (IPv4 and/or IPv6).";
       };
 
       wildcardRewrites = lib.mkOption {
-        type = lib.types.attrsOf lib.types.str;
+        type = lib.types.attrsOf (lib.types.either lib.types.str (lib.types.listOf lib.types.str));
         default = {};
-        example = {"example.com" = "192.168.2.10";};
-        description = "Map of domain -> IPv4 address for split-horizon wildcard DNS rewrites (resolves domain and *.domain to the given IP).";
+        example = {"example.com" = ["192.168.2.10" "fd53:96e2:5169:3::10"];};
+        description = "Map of domain -> IP address (or list of IPv4/IPv6 addresses) for split-horizon wildcard DNS rewrites.";
       };
 
       disableWebPassword = lib.mkOption {
@@ -93,7 +101,7 @@ in {
             domainNeeded = lib.mkDefault true;
             bogusPriv = lib.mkDefault true;
           };
-          misc.dnsmasq_lines = rewriteLines;
+          misc.dnsmasq_lines = ["no-hosts"] ++ rewriteLines;
           webserver.api = lib.mkMerge [
             {cli_pw = true;}
             (lib.mkIf cfg.disableWebPassword {pwhash = "";})

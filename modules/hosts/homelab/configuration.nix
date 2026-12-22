@@ -17,6 +17,15 @@ in {
     networking.hostName = "homelab";
     system.stateVersion = "26.11";
 
+    boot.tmp.useTmpfs = true;
+
+    # Avoid find_vmap_area spinlock soft lockups during concurrent ZFS reads (hardened_usercopy)
+    # and cap ZFS ARC at 48 GiB (out of 125 GiB) to leave headroom for services and builds.
+    boot.kernelParams = [
+      "hardened_usercopy=off"
+      "zfs.zfs_arc_max=${toString (48 * 1024 * 1024 * 1024)}"
+    ];
+
     services.postgresql.package = pkgs.postgresql_19;
 
     systemd.network.netdevs."10-lan-vlan" = lib.mkIf (vars.lanVlanId != null) {
@@ -41,7 +50,7 @@ in {
 
       "10-lan" = {
         matchConfig.Name = vars.lanInterface;
-        address = ["192.168.2.10/24"];
+        address = ["${vars.homelabIpv4}/24"];
         routes = [
           {
             Gateway = "192.168.2.1";
@@ -50,7 +59,19 @@ in {
         dns = [
           "1.1.1.1"
           "9.9.9.9"
+          "2606:4700:4700::1111"
+          "2620:fe::fe"
         ];
+        networkConfig = {
+          IPv6AcceptRA = true;
+          IPv6PrivacyExtensions = false;
+        };
+        ipv6AcceptRAConfig = {
+          # Deterministic ::10 host ID in every advertised prefix (both ULA and ISP GUA).
+          Token = "static:::10";
+          # Never inherit the router's RA DNS (which points to Pi-hole on this host).
+          UseDNS = false;
+        };
       };
     };
 
@@ -76,6 +97,15 @@ in {
       };
       "/var/cache" = {
         device = "nvme/cache";
+        fsType = "zfs";
+      };
+      "/var/log" = {
+        device = "nvme/log";
+        fsType = "zfs";
+        neededForBoot = true;
+      };
+      "/var/backup" = {
+        device = "nvme/backup";
         fsType = "zfs";
       };
       "${vars.mediaDir}" = mkZfsMount "media";
@@ -143,6 +173,7 @@ in {
     wireguard-server = {
       enable = true;
       externalInterface = vars.lanInterface;
+      address6 = vars.wgAddress6;
       listenPort = 51821;
       privateKeyFile = config.sops.secrets."wireguard-server/private-key".path;
       trustInterface = true;
@@ -165,11 +196,16 @@ in {
         "bazarr/flask-secret".restartUnits = ["bazarr.service"];
         "pangolin/env".restartUnits = ["pangolin.service" "gerbil.service"];
         "prowlarr/env".restartUnits = ["prowlarr.service"];
+        "pterodactyl/app-key".restartUnits = ["pterodactyl-env.service" "phpfpm-pterodactyl.service" "pteroq.service"];
+        "pterodactyl/db-password".restartUnits = ["pterodactyl-env.service" "pterodactyl-db-setup.service" "phpfpm-pterodactyl.service" "pteroq.service"];
+        "pterodactyl/s3-env".restartUnits = ["pterodactyl-env.service" "phpfpm-pterodactyl.service" "pteroq.service"];
         "radarr/api-key".restartUnits = ["bazarr.service"];
         "radarr/env".restartUnits = ["radarr.service"];
         "sonarr/api-key".restartUnits = ["bazarr.service"];
         "sonarr/env".restartUnits = ["sonarr.service"];
+        "tracearr/env".restartUnits = ["docker-tracearr-db.service" "docker-tracearr.service"];
         "vaultwarden/env".restartUnits = ["vaultwarden.service"];
+        "wings/token".restartUnits = ["wings.service"];
         "wireguard-server/private-key".restartUnits = ["systemd-networkd.service"];
       };
     };

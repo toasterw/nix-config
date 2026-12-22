@@ -64,6 +64,11 @@
       ${lib.concatStringsSep "\n" (lib.mapAttrsToList
         (n: v: "export ${n}=${lib.escapeShellArg v}")
         env)}
+      ${lib.optionalString (cfg.extraEnvironmentFile != null) ''
+        set -a
+        source ${lib.escapeShellArg (toString cfg.extraEnvironmentFile)}
+        set +a
+      ''}
       exec ${pkgs.util-linux}/bin/runuser -u ${lib.escapeShellArg cfg.user} --preserve-environment -- \
         ${php}/bin/php artisan "$@"
     '';
@@ -175,6 +180,12 @@
         };
         description = "Extra non-secret environment variables passed to Pterodactyl Panel.";
       };
+
+      extraEnvironmentFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.externalPath;
+        default = null;
+        description = "Optional environment file containing additional secret variables (e.g. S3/R2 backup credentials, SMTP passwords) appended to Pterodactyl's runtime environment.";
+      };
     };
 
     config = lib.mkIf cfg.enable (lib.mkMerge [
@@ -233,6 +244,10 @@
             {
               printf 'APP_KEY=%s\n' "$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.appKeyFile)})"
               printf 'DB_PASSWORD=%s\n' "$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.database.passwordFile)})"
+              ${lib.optionalString (cfg.extraEnvironmentFile != null) ''
+                cat ${lib.escapeShellArg (toString cfg.extraEnvironmentFile)}
+                printf '\n'
+              ''}
             } > ${secretsEnv}
           '';
         };

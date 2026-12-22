@@ -21,9 +21,9 @@
     };
 
     fileSystems."/nix" = {
-      device = "zpool/nix";
+      device = "nvme/nix";
       fsType = "zfs";
-      options = ["zfsutil"];
+      neededForBoot = true;
     };
 
     fileSystems."/var" = {

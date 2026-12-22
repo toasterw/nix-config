@@ -82,7 +82,14 @@
 
       extraBuildArgs = lib.mkOption {
         type = lib.types.listOf lib.types.str;
-        default = ["--refresh"];
+        default = [
+          "--refresh"
+          "--max-jobs"
+          "2"
+          "--option"
+          "max-substitution-jobs"
+          "4"
+        ];
         description = "Extra flags passed to `nix build` for each pre-build target.";
       };
     };
@@ -155,6 +162,12 @@
           };
         };
 
+        systemd.services.nix-daemon.serviceConfig = {
+          Nice = lib.mkDefault 10;
+          CPUWeight = lib.mkDefault 20;
+          IOWeight = lib.mkDefault 20;
+        };
+
         systemd.services.attic-prebuild = {
           description = "Pre-build Nix flake targets and push closures to Attic";
           after = ["network-online.target"] ++ lib.optional usesLocalAtticd "atticd.service";
@@ -174,6 +187,8 @@
             RuntimeDirectoryMode = "0700";
             Nice = 19;
             IOSchedulingClass = "idle";
+            CPUWeight = 10;
+            IOWeight = 10;
           };
           script = ''
             set -uo pipefail
