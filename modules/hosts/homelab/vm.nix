@@ -38,8 +38,10 @@
         ];
       };
 
-      # Use QEMU user-mode DHCP instead of bare-metal enp3s0 static IP.
+      # Use QEMU user-mode DHCP instead of bare-metal static/VLAN networking.
+      systemd.network.netdevs."10-lan-vlan".enable = lib.mkForce false;
       systemd.network.networks = {
+        "05-lan-physical".enable = lib.mkForce false;
         "10-lan".enable = lib.mkForce false;
         "20-vm-dhcp" = {
           matchConfig.Name = "en* eth*";

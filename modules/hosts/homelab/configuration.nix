@@ -16,18 +16,39 @@ in {
     networking.hostName = "homelab";
     system.stateVersion = "26.11";
 
-    systemd.network.networks."10-lan" = {
-      matchConfig.Name = vars.lanInterface;
-      address = ["192.168.2.10/24"];
-      routes = [
-        {
-          Gateway = "192.168.2.1";
-        }
-      ];
-      dns = [
-        "1.1.1.1"
-        "9.9.9.9"
-      ];
+    systemd.network.netdevs."10-lan-vlan" = lib.mkIf (vars.lanVlanId != null) {
+      netdevConfig = {
+        Kind = "vlan";
+        Name = vars.lanInterface;
+      };
+      vlanConfig.Id = vars.lanVlanId;
+    };
+
+    systemd.network.networks = {
+      "05-lan-physical" = lib.mkIf (vars.lanVlanId != null) {
+        matchConfig.Name = vars.physicalInterface;
+        vlan = [vars.lanInterface];
+        networkConfig = {
+          DHCP = "no";
+          LinkLocalAddressing = "no";
+          IPv6AcceptRA = false;
+        };
+        linkConfig.RequiredForOnline = "no";
+      };
+
+      "10-lan" = {
+        matchConfig.Name = vars.lanInterface;
+        address = ["192.168.2.10/24"];
+        routes = [
+          {
+            Gateway = "192.168.2.1";
+          }
+        ];
+        dns = [
+          "1.1.1.1"
+          "9.9.9.9"
+        ];
+      };
     };
 
     openssh.allowedSubnets = vars.trustedSubnets ++ ["fe80::/10"];

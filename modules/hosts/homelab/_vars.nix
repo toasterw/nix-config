@@ -1,11 +1,16 @@
 let
   pool = "NAS";
   zfsRoot = "/mnt/NAS";
+  physicalInterface = "enp10s0";
+  lanVlanId = 3;
 in {
-  inherit pool zfsRoot;
+  inherit pool zfsRoot physicalInterface lanVlanId;
   domain = "toaster.nz";
   email = "admin@toaster.nz";
-  lanInterface = "enp3s0";
+  lanInterface =
+    if lanVlanId != null
+    then "${physicalInterface}.${toString lanVlanId}"
+    else physicalInterface;
   trustedSubnets = [
     "192.168.0.0/24"
     "192.168.2.0/24"
