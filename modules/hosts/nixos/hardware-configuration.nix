@@ -1,5 +1,5 @@
 {
-  hosts.nixos.hardware = {
+  flake.modules.nixos."hosts/nixos" = {
     config,
     lib,
     modulesPath,
@@ -50,21 +50,6 @@
         "fmask=0077"
         "dmask=0077"
       ];
-    };
-
-    fileSystems."/mnt/games" = {
-      device = "/dev/disk/by-uuid/ea01290c-b53c-d7ad-c379-393369f4464f";
-      fsType = "btrfs";
-    };
-
-    fileSystems."/mnt/NAS" = {
-      device = "192.168.0.10:/mnt/NAS/Storage";
-      fsType = "nfs4";
-    };
-
-    fileSystems."/mnt/Jellyfin" = {
-      device = "192.168.0.10:/mnt/NAS/Jellyfin";
-      fsType = "nfs4";
     };
 
     nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";

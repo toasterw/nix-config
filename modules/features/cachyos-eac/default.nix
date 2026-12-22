@@ -1,5 +1,10 @@
 {inputs, ...}: {
-  flake.nixosModules.cachyos-eac = {pkgs, ...}: {
+  flake.modules.nixos.cachyos-eac = {
+    pkgs,
+    lib,
+    config,
+    ...
+  }: {
     imports = [inputs.cachyos-eac.nixosModules.default];
 
     assertions = [
@@ -9,6 +14,9 @@
       }
     ];
 
-    cachyos-eac.enable = true;
+    cachyos-eac = {
+      enable = true;
+      nvidia.enable = lib.mkDefault (lib.elem "nvidia" config.services.xserver.videoDrivers);
+    };
   };
 }

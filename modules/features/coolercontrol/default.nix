@@ -1,5 +1,5 @@
 {
-  flake.nixosModules.coolercontrol = {pkgs, ...}: {
+  flake.modules.nixos.coolercontrol = {pkgs, ...}: {
     programs.coolercontrol.enable = true;
 
     environment.systemPackages = [

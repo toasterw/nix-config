@@ -1,37 +1,42 @@
-{self, ...}: let
-  imports = with self.nixosModules; [
-    bootloader
-    locale
-    network
-    nh
-    nix
-    openssh
-    user
-
-    git
-    gpg
-    iperf3
-    zsh
-  ];
-in {
-  flake.nixosModules.core = {
-    pkgs,
-    lib,
-    config,
-    ...
-  }: {
-    inherit imports;
-
-    environment.systemPackages = with pkgs; [
-      (
-        if lib.elem "nvidia" config.services.xserver.videoDrivers
-        then btop-cuda
-        else btop
-      )
+{config, ...}: let
+  mkCommonPackages = pkgs:
+    with pkgs; [
       dysk
       file
+      iperf3
       unzip
       zip
     ];
+in {
+  flake.modules.nixos.core = {pkgs, ...}: {
+    imports = with config.flake.modules.nixos; [
+      bootloader
+      firewall
+      locale
+      nix
+      openssh
+      users
+
+      btop
+      git
+      zsh
+    ];
+
+    networking.nftables.enable = true;
+
+    environment.systemPackages = mkCommonPackages pkgs;
+  };
+
+  flake.modules.darwin.core = {pkgs, ...}: {
+    imports = with config.flake.modules.darwin; [
+      nix
+      users
+
+      btop
+      git
+      zsh
+    ];
+
+    environment.systemPackages = mkCommonPackages pkgs;
   };
 }

@@ -1,22 +1,23 @@
 {
-  flake.nixosModules.sunshine = {
-    lib,
-    config,
-    ...
-  }: {
-    services.sunshine = {
-      enable = true;
-      capSysAdmin = lib.mkDefault false;
-      openFirewall = true;
+  flake.modules.nixos.sunshine = {lib, ...}: {
+    options.users.users = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule ({config, ...}: {
+          config.extraGroups = lib.mkIf config.isNormalUser ["uinput"];
+        })
+      );
     };
 
-    users.users.${config.user.name}.extraGroups = [
-      "uinput"
-    ];
+    config = {
+      services.sunshine = {
+        enable = true;
+        openFirewall = lib.mkDefault true;
+      };
 
-    # Enable access to DS5 for Sunshine emulation
-    services.udev.extraRules = ''
-      KERNEL=="uhid", SUBSYSTEM=="misc", GROUP="uinput", MODE="0660"
-    '';
+      # Enable access to DS5 for Sunshine emulation
+      services.udev.extraRules = ''
+        KERNEL=="uhid", SUBSYSTEM=="misc", GROUP="uinput", MODE="0660"
+      '';
+    };
   };
 }

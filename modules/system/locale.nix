@@ -1,5 +1,5 @@
-{...}: {
-  flake.nixosModules.locale = {lib, ...}: let
+{
+  flake.modules.nixos.locale = {lib, ...}: let
     regionalLocale = "en_NZ.UTF-8";
   in {
     time.timeZone = lib.mkDefault "Pacific/Auckland";

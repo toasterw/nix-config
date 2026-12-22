@@ -1,66 +1,40 @@
 {inputs, ...}: {
-  flake.nixosModules.bootloader = {
+  flake.modules.nixos.bootloader = {
     pkgs,
     lib,
     config,
     ...
   }: let
     cfg = config.bootloader;
-    useLanzaboote = cfg.backend == "systemd-boot" && cfg.secureBoot;
   in {
+    key = "flake.modules.nixos.bootloader";
+
     imports = [
       inputs.lanzaboote.nixosModules.lanzaboote
     ];
 
     options.bootloader = {
-      backend = lib.mkOption {
-        type = lib.types.enum [
-          "systemd-boot"
-          "limine"
-        ];
-        default = "systemd-boot";
-        description = "Bootloader backend to use.";
-      };
-
       secureBoot = lib.mkEnableOption "Secure Boot";
-
-      canTouchEfiVariables = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Whether the bootloader installation may modify EFI NVRAM variables.";
-      };
-
-      configurationLimit = lib.mkOption {
-        type = lib.types.int;
-        default = 15;
-        description = "Maximum number of generations to keep in the boot menu.";
-      };
     };
 
     config = {
       boot = {
-        lanzaboote = lib.mkIf useLanzaboote {
+        lanzaboote = lib.mkIf cfg.secureBoot {
           enable = true;
           pkiBundle = "/var/lib/sbctl";
-          configurationLimit = cfg.configurationLimit;
+          configurationLimit = lib.mkDefault config.boot.loader.systemd-boot.configurationLimit;
         };
 
         loader = {
-          systemd-boot = lib.mkIf (cfg.backend == "systemd-boot") {
+          systemd-boot = {
             enable =
               if cfg.secureBoot
               then lib.mkForce false
               else true;
-            configurationLimit = cfg.configurationLimit;
+            configurationLimit = lib.mkDefault 15;
           };
 
-          limine = lib.mkIf (cfg.backend == "limine") {
-            enable = true;
-            maxGenerations = cfg.configurationLimit;
-            secureBoot.enable = cfg.secureBoot;
-          };
-
-          efi.canTouchEfiVariables = cfg.canTouchEfiVariables;
+          efi.canTouchEfiVariables = lib.mkDefault true;
         };
       };
 

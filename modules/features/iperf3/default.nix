@@ -1,8 +1,7 @@
 {
-  flake.nixosModules.iperf3 = {
+  flake.modules.nixos.iperf3 = {
     lib,
     config,
-    pkgs,
     ...
   }: let
     cfg = config.services.iperf3;
@@ -13,9 +12,5 @@
     };
 
     networking.firewall.allowedUDPPorts = lib.mkIf cfg.openFirewall [cfg.port];
-
-    environment.systemPackages = [
-      pkgs.iperf3
-    ];
   };
 }

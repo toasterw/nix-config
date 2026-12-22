@@ -5,16 +5,21 @@
 }: {
   flake.nixosConfigurations.asahi = inputs.nixpkgs.lib.nixosSystem {
     modules =
-      (builtins.attrValues config.hosts.asahi)
-      ++ (with config.flake.nixosModules; [
-        inputs.nixos-apple-silicon.nixosModules.apple-silicon-support
-
+      [
+        config.flake.modules.nixos."hosts/asahi"
+        config.flake.modules.nixos."users/toaster"
+      ]
+      ++ (with config.flake.modules.nixos; [
         desktop
         dev
 
         fex
+        ly
+        mangowm
         plymouth
+        udiskie
 
+        apple-silicon
         btrfs
       ]);
   };

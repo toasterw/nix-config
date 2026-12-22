@@ -1,5 +1,5 @@
-{...}: {
-  flake.nixosModules.fex = {
+{
+  flake.modules.nixos.fex = {
     pkgs,
     lib,
     config,
@@ -15,10 +15,23 @@
       wrapInterpreterInShell = false;
     };
   in {
-    options.fex.binfmt.enable = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Register FEX x86/x86_64 binfmt_misc handlers on the host kernel.";
+    key = "flake.modules.nixos.fex";
+
+    options = {
+      fex.binfmt.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Register FEX x86/x86_64 binfmt_misc handlers on the host kernel.";
+      };
+
+      # Allow desktop users to run muvm (libkrun /dev/kvm 4K-page microVM)
+      users.users = lib.mkOption {
+        type = lib.types.attrsOf (
+          lib.types.submodule ({config, ...}: {
+            config.extraGroups = lib.mkIf config.isNormalUser ["kvm"];
+          })
+        );
+      };
     };
 
     config = {
@@ -38,9 +51,6 @@
 
       # Needed for FEX unprivileged SquashFS/EROFS RootFS mounts
       programs.fuse.userAllowOther = true;
-
-      # Allow user to run muvm (libkrun /dev/kvm 4K-page microVM)
-      users.users.${config.user.name}.extraGroups = ["kvm"];
 
       boot.binfmt.registrations = lib.mkIf config.fex.binfmt.enable {
         FEX-x86_64 =

@@ -1,5 +1,5 @@
 {
-  flake.nixosModules.plymouth = {
+  flake.modules.nixos.plymouth = {
     pkgs,
     lib,
     config,
@@ -8,6 +8,8 @@
     cfg = config.plymouth;
     customTheme = pkgs.callPackage ./_theme.nix {};
   in {
+    key = "flake.modules.nixos.plymouth";
+
     options.plymouth = {
       useCustomTheme = lib.mkEnableOption "custom spinning NixOS Plymouth theme";
 
@@ -29,7 +31,7 @@
         "systemd-modules-load.service"
       ];
 
-      consoleLogLevel = 3;
+      consoleLogLevel = lib.mkDefault 3;
       kernelParams =
         [
           "quiet"
@@ -38,7 +40,7 @@
         ]
         ++ lib.optional cfg.useSimpledrm "plymouth.use-simpledrm";
 
-      loader.timeout = 0;
+      loader.timeout = lib.mkDefault 0;
     };
   };
 }

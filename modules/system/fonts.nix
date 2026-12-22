@@ -1,12 +1,15 @@
-{...}: {
-  flake.nixosModules.fonts = {pkgs, ...}: {
+let
+  mkFontPackages = pkgs:
+    with pkgs; [
+      noto-fonts
+      nerd-fonts.jetbrains-mono
+    ];
+in {
+  flake.modules.nixos.fonts = {pkgs, ...}: {
     fonts = {
       enableDefaultPackages = true;
 
-      packages = with pkgs; [
-        noto-fonts
-        nerd-fonts.jetbrains-mono
-      ];
+      packages = mkFontPackages pkgs;
 
       fontconfig.defaultFonts = {
         sansSerif = [
@@ -28,5 +31,9 @@
         ];
       };
     };
+  };
+
+  flake.modules.darwin.fonts = {pkgs, ...}: {
+    fonts.packages = mkFontPackages pkgs;
   };
 }

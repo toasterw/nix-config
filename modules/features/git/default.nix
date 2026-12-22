@@ -1,37 +1,52 @@
-{
-  inputs,
-  moduleWithSystem,
-  ...
-}: {
-  flake.nixosModules.git = moduleWithSystem ({self', ...}: {
+let
+  mkGlobalGitignore = pkgs:
+    pkgs.writeText "gitignore" ''
+      .DS_Store
+      ._.DS_Store
+    '';
+
+  mkSystemGitSettings = {
+    pkgs,
+    gpgSign,
+  }: {
+    user = {
+      name = "toasterw";
+      email = "71234319+toasterw@users.noreply.github.com";
+    };
+    gpg.format = "openpgp";
+    commit.gpgSign = gpgSign;
+    tag.gpgSign = gpgSign;
+    core.excludesFile = "${mkGlobalGitignore pkgs}";
+  };
+in {
+  flake.modules.nixos.git = {
+    pkgs,
+    config,
+    ...
+  }: {
     programs.git = {
       enable = true;
-      package = self'.packages.git;
+      config = mkSystemGitSettings {
+        inherit pkgs;
+        gpgSign = config.programs.gnupg.agent.enable;
+      };
     };
-  });
+  };
 
-  perSystem = {pkgs, ...}: {
-    packages.git = inputs.wrappers.wrappers.git.wrap ({config, ...}: {
-      inherit pkgs;
-
-      constructFiles.gitignore = {
-        relPath = "gitignore";
-        content = ''
-          .DS_Store
-          ._.DS_Store
-        '';
-      };
-
-      settings = {
-        user = {
-          name = "toasterw";
-          email = "71234319+toasterw@users.noreply.github.com";
-        };
-        gpg.format = "openpgp";
-        commit.gpgSign = true;
-        tag.gpgSign = true;
-        core.excludesFile = config.constructFiles.gitignore.path;
-      };
-    });
+  flake.modules.darwin.git = {
+    pkgs,
+    lib,
+    ...
+  }: {
+    environment = {
+      systemPackages = [pkgs.git];
+      etc."gitconfig".text = lib.generators.toGitINI (
+        mkSystemGitSettings {
+          inherit pkgs;
+          gpgSign = false;
+        }
+      );
+      variables.GIT_CONFIG_SYSTEM = "/etc/gitconfig";
+    };
   };
 }

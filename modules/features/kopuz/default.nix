@@ -1,5 +1,5 @@
-{moduleWithSystem, ...}: {
-  flake.nixosModules.kopuz = moduleWithSystem ({inputs', ...}: {
+{moduleWithSystem, ...}: let
+  kopuzModule = moduleWithSystem ({inputs', ...}: {
     nix.settings = {
       extra-substituters = ["https://kopuz.cachix.org"];
       extra-trusted-public-keys = [
@@ -11,4 +11,7 @@
       inputs'.kopuz.packages.default
     ];
   });
+in {
+  flake.modules.nixos.kopuz = kopuzModule;
+  flake.modules.darwin.kopuz = kopuzModule;
 }

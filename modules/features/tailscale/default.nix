@@ -1,9 +1,11 @@
 {
-  flake.nixosModules.tailscale = {
+  flake.modules.nixos.tailscale = {
     lib,
     config,
     ...
   }: {
+    key = "flake.modules.nixos.tailscale";
+
     options.tailscale.trustInterface = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -13,7 +15,7 @@
     config = {
       services.tailscale = {
         enable = true;
-        openFirewall = true;
+        openFirewall = lib.mkDefault true;
         useRoutingFeatures = lib.mkDefault "client";
       };
 
@@ -21,7 +23,7 @@
         config.services.tailscale.interfaceName
       ];
 
-      systemd.services.tailscaled.serviceConfig.Environment = [
+      systemd.services.tailscaled.serviceConfig.Environment = lib.mkIf config.networking.nftables.enable [
         "TS_DEBUG_FIREWALL_MODE=nftables"
       ];
     };

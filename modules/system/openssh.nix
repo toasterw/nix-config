@@ -1,18 +1,46 @@
-{...}: {
-  flake.nixosModules.openssh = {config, ...}: {
-    services.openssh = {
-      enable = true;
-      settings = {
-        PasswordAuthentication = false;
-        KbdInteractiveAuthentication = false;
-        PermitRootLogin = "no";
-        X11Forwarding = false;
-        AllowUsers = [config.user.name];
-      };
+{config, ...}: let
+  inherit (config.flake.modules.nixos) firewall;
+in {
+  flake.modules.nixos.openssh = {
+    lib,
+    config,
+    ...
+  }: let
+    cfg = config.openssh;
+    hasAllowedSubnets = cfg.allowedSubnets != [];
+    sshUsers = builtins.attrNames (
+      lib.filterAttrs (_: u: (u.openssh.authorizedKeys.keys or []) != []) config.users.users
+    );
+  in {
+    key = "flake.modules.nixos.openssh";
+
+    imports = [firewall];
+
+    options.openssh.allowedSubnets = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      description = "CIDR subnets allowed to reach OpenSSH ports; when non-empty, disables global openFirewall and emits nftables input rules.";
     };
 
-    users.users.${config.user.name}.openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJwGT9N2G1KYZYF3Xo9GhMQeyy6fbuhBfrlI6Ek3MD/f"
-    ];
+    config = {
+      services.openssh = {
+        enable = true;
+        openFirewall =
+          if hasAllowedSubnets
+          then lib.mkForce false
+          else lib.mkDefault true;
+        settings = {
+          PasswordAuthentication = false;
+          KbdInteractiveAuthentication = false;
+          PermitRootLogin = "no";
+          AllowUsers = lib.mkIf (sshUsers != []) sshUsers;
+        };
+      };
+
+      firewall.subnetRules = lib.optional hasAllowedSubnets {
+        subnets = cfg.allowedSubnets;
+        tcpPorts = config.services.openssh.ports;
+      };
+    };
   };
 }

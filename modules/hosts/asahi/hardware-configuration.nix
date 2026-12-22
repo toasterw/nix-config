@@ -1,5 +1,5 @@
 {
-  hosts.asahi.hardware = {
+  flake.modules.nixos."hosts/asahi" = {
     lib,
     modulesPath,
     ...
@@ -31,7 +31,7 @@
     fileSystems."/boot" = {
       device = "/dev/disk/by-uuid/4B88-1813";
       fsType = "vfat";
-      options = ["fmask=0022" "dmask=0022"];
+      options = ["fmask=0077" "dmask=0077"];
     };
 
     fileSystems."/swap" = {

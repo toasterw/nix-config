@@ -1,5 +1,5 @@
 {inputs, ...}: {
-  flake.nixosModules.discord = {
+  flake.modules.nixos.discord = {
     pkgs,
     lib,
     ...
@@ -7,11 +7,9 @@
     discord-phoenix = pkgs.callPackage "${inputs.discord-phoenix}/pkgs/by-name/di/discord-phoenix/package.nix" {};
   in {
     environment.systemPackages = lib.optionals (pkgs.stdenv.hostPlatform.isx86_64 && pkgs.stdenv.hostPlatform.isLinux) [
-      (pkgs.discord.override
-        {
-          withVencord = true;
-          # withOpenASAR = true;
-        })
+      (pkgs.discord.override {
+        withVencord = true;
+      })
       discord-phoenix
     ];
   };

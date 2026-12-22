@@ -1,5 +1,5 @@
 {
-  flake.nixosModules.printing = {
+  flake.modules.nixos.printing = {
     pkgs,
     lib,
     config,
@@ -7,25 +7,31 @@
   }: let
     cfg = config.printing;
   in {
-    options.printing = {
-      drivers = lib.mkOption {
-        type = lib.types.listOf lib.types.package;
-        default = [pkgs.cnijfilter2];
-        description = "CUPS printer driver packages.";
+    key = "flake.modules.nixos.printing";
+
+    options = {
+      printing = {
+        networkDiscovery.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Enable mDNS (Avahi) and AirScan for network printer and scanner discovery.";
+        };
       };
 
-      networkDiscovery.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable mDNS (Avahi) and AirScan for network printer and scanner discovery.";
+      users.users = lib.mkOption {
+        type = lib.types.attrsOf (
+          lib.types.submodule ({config, ...}: {
+            config.extraGroups = lib.mkIf config.isNormalUser [
+              "scanner"
+              "lpadmin"
+            ];
+          })
+        );
       };
     };
 
     config = {
-      services.printing = {
-        enable = true;
-        drivers = cfg.drivers;
-      };
+      services.printing.enable = true;
 
       hardware.sane = {
         enable = true;
@@ -37,11 +43,6 @@
         nssmdns4 = lib.mkDefault true;
         openFirewall = lib.mkDefault true;
       };
-
-      users.users.${config.user.name}.extraGroups = [
-        "scanner"
-        "lpadmin"
-      ];
     };
   };
 }

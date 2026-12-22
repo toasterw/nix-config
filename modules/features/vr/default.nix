@@ -1,22 +1,11 @@
 {
-  flake.nixosModules.vr = {
+  flake.modules.nixos.vr = {
     pkgs,
     lib,
     config,
     ...
   }: let
-    userHome = config.users.users.${config.user.name}.home;
-    steamDir = "${userHome}/.local/share/Steam";
-    openvrPaths = pkgs.writeText "openvrpaths.vrpath" (
-      builtins.toJSON {
-        config = ["${steamDir}/config"];
-        external_drivers = null;
-        jsonid = "vrpathreg";
-        log = ["${steamDir}/logs"];
-        runtime = ["${pkgs.xrizer}/lib/xrizer"];
-        version = 1;
-      }
-    );
+    normalUsers = lib.filterAttrs (_: u: u.isNormalUser) config.users.users;
   in {
     services.monado = {
       enable = true;
@@ -35,10 +24,26 @@
       pkgs.wayvr
     ];
 
-    systemd.user.tmpfiles.users.${config.user.name}.rules = [
-      "d %h/.config/openvr 0755 - - -"
-      "L+ %h/.config/openvr/openvrpaths.vrpath - - - - ${openvrPaths}"
-    ];
+    systemd.user.tmpfiles.users =
+      lib.mapAttrs (name: u: let
+        steamDir = "${u.home}/.local/share/Steam";
+        openvrPaths = pkgs.writeText "openvrpaths-${name}.vrpath" (
+          builtins.toJSON {
+            config = ["${steamDir}/config"];
+            external_drivers = null;
+            jsonid = "vrpathreg";
+            log = ["${steamDir}/logs"];
+            runtime = ["${pkgs.xrizer}/lib/xrizer"];
+            version = 1;
+          }
+        );
+      in {
+        rules = [
+          "d %h/.config/openvr 0755 - - -"
+          "L+ %h/.config/openvr/openvrpaths.vrpath - - - - ${openvrPaths}"
+        ];
+      })
+      normalUsers;
 
     programs.steam.package = lib.mkIf config.programs.steam.enable (
       lib.mkDefault (

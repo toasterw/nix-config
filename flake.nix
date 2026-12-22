@@ -2,6 +2,10 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
+    nix-darwin = {
+      url = "github:nix-darwin/nix-darwin/master";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
@@ -58,8 +62,13 @@
 
     wings = {
       url = "github:toasterw/wings-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs.follows = "nixpkgs-stable";
     };
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs-stable";
+    };
+
     crane = {
       url = "github:ipetkov/crane";
     };
@@ -79,6 +88,11 @@
 
     librepods-src = {
       url = "github:librepods-org/librepods";
+      flake = false;
+    };
+
+    pterodactyl-panel-src = {
+      url = "github:pterodactyl/panel/v2.0.0";
       flake = false;
     };
   };

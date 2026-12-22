@@ -1,5 +1,5 @@
 {inputs, ...}: {
-  flake.nixosModules.nvidia = {
+  flake.modules.nixos.nvidia = {
     pkgs,
     lib,
     config,
@@ -35,14 +35,10 @@
       };
 
       nvidia = {
-        modesetting.enable = true;
         powerManagement.enable = true;
-        powerManagement.finegrained = false;
         videoAcceleration = false;
 
         open = lib.mkDefault true;
-
-        nvidiaSettings = true;
 
         package = lib.mkDefault config.boot.kernelPackages.nvidiaPackages.latest;
       };

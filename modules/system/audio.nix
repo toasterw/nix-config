@@ -1,8 +1,6 @@
-{...}: {
-  flake.nixosModules.audio = {pkgs, ...}: {
+{
+  flake.modules.nixos.audio = {pkgs, ...}: {
     security.rtkit.enable = true;
-
-    services.pulseaudio.enable = false;
 
     services.pipewire = {
       enable = true;
@@ -15,21 +13,6 @@
       pkgs.alsa-utils
       pkgs.easyeffects
       pkgs.pavucontrol
-    ];
-
-    security.pam.loginLimits = [
-      {
-        domain = "@audio";
-        item = "rtprio";
-        type = "-";
-        value = "95";
-      }
-      {
-        domain = "@audio";
-        item = "memlock";
-        type = "-";
-        value = "unlimited";
-      }
     ];
   };
 }

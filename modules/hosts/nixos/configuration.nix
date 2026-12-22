@@ -1,5 +1,5 @@
 {
-  hosts.nixos.configuration = {
+  flake.modules.nixos."hosts/nixos" = {
     pkgs,
     lib,
     config,
@@ -15,9 +15,7 @@
     bootloader.secureBoot = true;
 
     boot.kernelPackages = pkgs.linuxPackages_latest;
-    boot.kernelParams = [
-      "acpi_enforce_resources=lax" # fix resource loading conflict with it87
-    ];
+    boot.kernelParams = lib.optional hasIt87 "acpi_enforce_resources=lax"; # fix resource loading conflict with it87
 
     boot.blacklistedKernelModules = lib.optional hasZenpower "k10temp";
     boot.kernelModules =
@@ -40,18 +38,6 @@
       options it87 force_id=0x8696
     '';
 
-    cachyos-eac = {
-      nvidia.enable = true;
-      bootloader.removeKernelParams = ["acpi_enforce_resources=lax"];
-      extraConfig = {
-        boot.kernelModules = {
-          zenpower = lib.mkForce false;
-          it87 = lib.mkForce false;
-        };
-        boot.blacklistedKernelModules.k10temp = lib.mkForce false;
-      };
-    };
-
     hardware.wooting.enable = true;
 
     # Generic Razer Devices (Synapse Web)
@@ -72,5 +58,35 @@
     };
 
     powerManagement.cpuFreqGovernor = "powersave";
+
+    sops = {
+      defaultSopsFile = ../../../secrets/nixos.yaml;
+      secrets."wings/token".restartUnits = ["wings.service"];
+    };
+
+    wings = {
+      enable = true;
+      openApiFirewall = true;
+      settings = {
+        debug = false;
+        uuid = "adc7cac7-2722-423b-ab10-99c98d73c710";
+        token_id = "tnigmkYx4xKzuC2U";
+        token._secret = config.sops.secrets."wings/token".path;
+        api = {
+          host = "0.0.0.0";
+          port = 8080;
+          ssl.enabled = false;
+          upload_limit = 100;
+        };
+        system = {
+          data = "/mnt/games/wings/data";
+          sftp.bind_port = 2022;
+        };
+        remote = "https://panel.toaster.nz";
+      };
+    };
+
+    networking.firewall.allowedTCPPorts = [25565];
+    networking.firewall.allowedUDPPorts = [24454];
   };
 }

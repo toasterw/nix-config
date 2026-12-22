@@ -1,18 +1,26 @@
 {
-  flake.nixosModules.virtualisation = {
+  flake.modules.nixos.virtualisation = {
     pkgs,
-    config,
+    lib,
     ...
   }: {
-    virtualisation.libvirtd = {
-      enable = true;
-      qemu.vhostUserPackages = [
-        pkgs.virtiofsd
-      ];
+    options.users.users = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule ({config, ...}: {
+          config.extraGroups = lib.mkIf (config.isAdmin or false) ["libvirtd"];
+        })
+      );
     };
 
-    programs.virt-manager.enable = true;
+    config = {
+      virtualisation.libvirtd = {
+        enable = true;
+        qemu.vhostUserPackages = [
+          pkgs.virtiofsd
+        ];
+      };
 
-    users.users.${config.user.name}.extraGroups = ["libvirtd"];
+      programs.virt-manager.enable = true;
+    };
   };
 }
