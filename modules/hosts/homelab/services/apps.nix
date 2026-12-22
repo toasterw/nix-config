@@ -69,6 +69,10 @@ in {
       };
     };
 
+    systemd.services.wings = lib.mkIf (hasSecret "wings/token") {
+      after = ["traefik.service" "nginx.service"];
+    };
+
     networking.firewall = {
       allowedTCPPorts = gamePorts;
       allowedUDPPorts = gamePorts;

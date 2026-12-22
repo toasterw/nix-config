@@ -1,13 +1,26 @@
 {inputs, ...}: {
   flake.modules.nixos.pangolin = {
     lib,
+    pkgs,
     config,
     ...
   }: let
     cfg = config.pangolin;
     pangolinCfg = config.services.pangolin;
-    traefikDataDir = config.services.traefik.dataDir;
+    traefikCfg = config.services.traefik;
+    traefikDataDir = traefikCfg.dataDir;
     badgerSrc = inputs.badger-src;
+    installBadger = pkgs.writeShellApplication {
+      name = "traefik-install-badger";
+      runtimeInputs = [pkgs.coreutils];
+      text = ''
+        rm -rf '${traefikDataDir}/plugins-local'
+        mkdir -p '${traefikDataDir}/plugins-local/src/github.com/fosrl/badger'
+        cp -r '${badgerSrc}/.' '${traefikDataDir}/plugins-local/src/github.com/fosrl/badger/'
+        chown -R traefik:'${traefikCfg.group}' '${traefikDataDir}/plugins-local'
+        chmod -R u+rwX,g+rX,o-rwx '${traefikDataDir}/plugins-local'
+      '';
+    };
     hasRoutes = cfg.localRoutes.routes != {};
     hasAllowList = cfg.localRoutes.allowedSubnets != [];
     hasLanOnly = lib.any (r: r.lanOnly) (lib.attrValues cfg.localRoutes.routes);
@@ -113,17 +126,13 @@
 
       (lib.mkIf pangolinCfg.enable {
         # Load fosrl/badger locally from the Nix store instead of phoning home to plugins.traefik.io on every start.
-        services.traefik.staticConfigOptions.experimental = {
-          plugins = lib.mkForce {};
+        services.traefik.staticConfigOptions.experimental = lib.mkForce {
           localPlugins.badger.moduleName = "github.com/fosrl/badger";
         };
 
-        systemd.tmpfiles.rules = [
-          "d ${traefikDataDir}/plugins-local 0750 traefik fossorial -"
-          "d ${traefikDataDir}/plugins-local/src 0750 traefik fossorial -"
-          "d ${traefikDataDir}/plugins-local/src/github.com 0750 traefik fossorial -"
-          "d ${traefikDataDir}/plugins-local/src/github.com/fosrl 0750 traefik fossorial -"
-          "L+ ${traefikDataDir}/plugins-local/src/github.com/fosrl/badger - - - - ${badgerSrc}"
+        # Run privileged (+) so we can clean up any stale root-owned plugins-local dir and chown for traefik.
+        systemd.services.traefik.serviceConfig.ExecStartPre = lib.mkBefore [
+          "+${lib.getExe installBadger}"
         ];
       })
 
