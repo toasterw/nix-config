@@ -24,6 +24,7 @@ in {
     boot.kernelParams = [
       "hardened_usercopy=off"
       "zfs.zfs_arc_max=${toString (48 * 1024 * 1024 * 1024)}"
+      "video=2560x1440M@60"
     ];
 
     services.postgresql.package = pkgs.postgresql_19;
