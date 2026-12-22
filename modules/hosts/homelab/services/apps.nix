@@ -93,6 +93,7 @@ in {
     };
 
     attic.prebuild = {
+      dates = "12:00";
       targets = [
         "nixosConfigurations.nixos.config.system.build.toplevel"
         "nixosConfigurations.asahi.config.system.build.toplevel"

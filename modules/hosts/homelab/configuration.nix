@@ -21,15 +21,19 @@ in {
 
     # - hardened_usercopy=off: avoids find_vmap_area spinlock soft lockups on concurrent ZFS reads
     # - zfs_arc_max: caps ZFS ARC at 48 GiB (out of 125 GiB)
-    # - nvme.max_host_mem_size_mb=64 & default_ps_max_latency_us=0: fixes WD_BLACK SN770 HMB/APST controller drops
+    # - nvme.max_host_mem_size_mb=0, default_ps_max_latency_us=0, pcie_aspm=off: avoids WD_BLACK SN770 (731100WD) PCIe drops until firmware is updated
     # - video=1024x768@60: matches a supported DP-3 fallback mode so fb0 isn't cropped/zoomed
     boot.kernelParams = [
       "hardened_usercopy=off"
       "zfs.zfs_arc_max=${toString (48 * 1024 * 1024 * 1024)}"
-      "nvme.max_host_mem_size_mb=64"
+      "nvme.max_host_mem_size_mb=0"
       "nvme_core.default_ps_max_latency_us=0"
+      "pcie_aspm=off"
       "video=1024x768@60"
     ];
+
+    # Avoid nightly full-store hardlink scans on ZFS (nvme/nix already has ZFS compression).
+    nix.optimise.automatic = lib.mkForce false;
 
     services.postgresql.package = pkgs.postgresql_19;
 
