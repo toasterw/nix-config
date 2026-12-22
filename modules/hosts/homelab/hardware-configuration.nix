@@ -41,7 +41,7 @@
     fileSystems."/boot" = {
       device = "/dev/disk/by-uuid/69E2-E212";
       fsType = "vfat";
-      options = ["fmask=0022" "dmask=0022"];
+      options = ["fmask=0077" "dmask=0077"];
     };
 
     swapDevices = [
