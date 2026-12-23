@@ -92,13 +92,19 @@ in {
       };
     };
 
-    attic.prebuild = {
-      dates = "12:00";
-      targets = [
-        "nixosConfigurations.nixos.config.system.build.toplevel"
-        "nixosConfigurations.asahi.config.system.build.toplevel"
-      ];
-      tokenFile = lib.mkIf (hasSecret "attic/push-token") config.sops.secrets."attic/push-token".path;
+    attic = {
+      # Pin Attic + Nix builds to CCD 1 on the Ryzen 9 5900X (6C/12T), leaving CCD 0 (0-5,12-17) free for game servers & services.
+      allowedCPUs = "6-11,18-23";
+      prebuild = {
+        dates = "12:00";
+        cores = 6;
+        pushJobs = 4;
+        targets = [
+          "nixosConfigurations.nixos.config.system.build.toplevel"
+          "nixosConfigurations.asahi.config.system.build.toplevel"
+        ];
+        tokenFile = lib.mkIf (hasSecret "attic/push-token") config.sops.secrets."attic/push-token".path;
+      };
     };
 
     restic = {

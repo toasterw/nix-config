@@ -25,7 +25,15 @@
   in {
     key = "flake.modules.nixos.attic";
 
-    options.attic.prebuild = {
+    options.attic = {
+      allowedCPUs = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "6-11,18-23";
+        description = "Optional systemd AllowedCPUs cpuset (e.g. a single CCD) applied to atticd, attic-prebuild, and nix-daemon.";
+      };
+
+      prebuild = {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = cfg.prebuild.tokenFile != null && cfg.prebuild.targets != [];
@@ -80,6 +88,19 @@
         description = "Enable aarch64-linux binfmt emulation so x86_64 hosts can pre-build ARM targets.";
       };
 
+      cores = lib.mkOption {
+        type = lib.types.nullOr lib.types.ints.positive;
+        default = null;
+        example = 6;
+        description = "Optional per-derivation --cores limit passed to `nix build`.";
+      };
+
+      pushJobs = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 4;
+        description = "Maximum parallel upload jobs (-j) passed to `attic push`.";
+      };
+
       extraBuildArgs = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [
@@ -91,6 +112,7 @@
           "4"
         ];
         description = "Extra flags passed to `nix build` for each pre-build target.";
+      };
       };
     };
 
@@ -131,7 +153,10 @@
         };
 
         systemd.services.atticd = {
-          serviceConfig.DynamicUser = lib.mkForce false;
+          serviceConfig = {
+            DynamicUser = lib.mkForce false;
+            AllowedCPUs = lib.mkIf (cfg.allowedCPUs != null) cfg.allowedCPUs;
+          };
           unitConfig = lib.mkIf isCustomLocalStorage (
             {
               RequiresMountsFor = [storagePath];
@@ -166,6 +191,7 @@
           Nice = lib.mkDefault 10;
           CPUWeight = lib.mkDefault 20;
           IOWeight = lib.mkDefault 20;
+          AllowedCPUs = lib.mkIf (cfg.allowedCPUs != null) cfg.allowedCPUs;
         };
 
         systemd.services.attic-prebuild = {
@@ -189,8 +215,16 @@
             IOSchedulingClass = "idle";
             CPUWeight = 10;
             IOWeight = 10;
+            AllowedCPUs = lib.mkIf (cfg.allowedCPUs != null) cfg.allowedCPUs;
           };
-          script = ''
+          script = let
+            buildArgs =
+              cfg.prebuild.extraBuildArgs
+              ++ lib.optionals (cfg.prebuild.cores != null) [
+                "--cores"
+                (toString cfg.prebuild.cores)
+              ];
+          in ''
             set -uo pipefail
             token="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/token")"
             attic login local ${lib.escapeShellArg cfg.prebuild.endpoint} "$token"
@@ -198,7 +232,7 @@
             failed=0
             for attr in ${lib.escapeShellArgs cfg.prebuild.targets}; do
               echo "==> Building ${cfg.prebuild.flake}#$attr"
-              if ! mapfile -t outs < <(nix build ${lib.escapeShellArgs cfg.prebuild.extraBuildArgs} --no-link --print-out-paths ${lib.escapeShellArg cfg.prebuild.flake}"#$attr"); then
+              if ! mapfile -t outs < <(nix build ${lib.escapeShellArgs buildArgs} --no-link --print-out-paths ${lib.escapeShellArg cfg.prebuild.flake}"#$attr"); then
                 echo "ERROR: build failed for $attr" >&2
                 failed=1
                 continue
@@ -209,7 +243,7 @@
                 continue
               fi
               echo "==> Pushing ''${#outs[@]} output(s) to local:${cfg.prebuild.cache}"
-              if ! attic push ${lib.escapeShellArg "local:${cfg.prebuild.cache}"} "''${outs[@]}"; then
+              if ! attic push -j ${toString cfg.prebuild.pushJobs} ${lib.escapeShellArg "local:${cfg.prebuild.cache}"} "''${outs[@]}"; then
                 echo "ERROR: push failed for $attr" >&2
                 failed=1
               fi
