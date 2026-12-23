@@ -70,7 +70,7 @@ in {
     };
 
     systemd.services.wings = lib.mkIf (hasSecret "wings/token") {
-      after = ["traefik.service" "nginx.service"];
+      after = ["traefik.service" "nginx.service" "zfs-mount.service"];
     };
 
     networking.firewall = {

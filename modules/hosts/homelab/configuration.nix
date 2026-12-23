@@ -104,11 +104,6 @@ in {
         device = "nvme/cache";
         fsType = "zfs";
       };
-      "/var/log" = {
-        device = "nvme/log";
-        fsType = "zfs";
-        neededForBoot = true;
-      };
       "/var/backup" = {
         device = "nvme/backup";
         fsType = "zfs";
