@@ -224,7 +224,7 @@
           timerConfig = {
             OnCalendar = cfg.prebuild.dates;
             RandomizedDelaySec = "15m";
-            Persistent = true;
+            Persistent = false;
           };
         };
       })
