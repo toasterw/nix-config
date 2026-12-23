@@ -6,8 +6,14 @@
       "nix-command"
       "flakes"
     ];
-    extra-substituters = ["https://cache.toaster.nz/homelab"];
-    extra-trusted-public-keys = ["homelab:9XgNg5LvoYi/iHp72pYq3+jqGvjCIYJs0NMviuFLZ2A="];
+    extra-substituters = [
+      "https://cache.toaster.nz/homelab"
+      "https://nix-community.cachix.org"
+    ];
+    extra-trusted-public-keys = [
+      "homelab:9XgNg5LvoYi/iHp72pYq3+jqGvjCIYJs0NMviuFLZ2A="
+      "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+    ];
   };
 in {
   flake.modules.nixos.nix = {lib, ...}: {
