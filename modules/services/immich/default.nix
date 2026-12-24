@@ -14,8 +14,6 @@
     disabledModules = ["services/web-apps/immich.nix"];
     imports = ["${inputs.nixpkgs-immich}/nixos/modules/services/web-apps/immich.nix"];
 
-    users.groups.media = lib.mkDefault {};
-
     services.immich = {
       enable = true;
       package = lib.mkDefault immichPkgs.immich;
@@ -23,7 +21,7 @@
       port = lib.mkDefault 2283;
       openFirewall = lib.mkDefault false;
       mediaLocation = lib.mkDefault "/mnt/immich";
-      group = lib.mkDefault "media";
+      group = lib.mkDefault "immich";
       accelerationDevices = lib.mkDefault (
         if hwAccel
         then null
@@ -37,13 +35,12 @@
       extraGroups = lib.optionals hwAccel ["render" "video"];
     };
 
-    systemd.services.immich-server = {
-      unitConfig.RequiresMountsFor = [config.services.immich.mediaLocation];
-      serviceConfig.UMask = lib.mkForce "0007";
+    users.groups.immich = {
+      gid = lib.mkDefault 988;
     };
 
-    # Neutralize upstream's `e <mediaLocation> 0700 immich immich` tmpfiles rule,
-    # which strips shared media group permissions on the ZFS dataset.
-    systemd.tmpfiles.settings.immich = lib.mkForce {};
+    systemd.services.immich-server = {
+      unitConfig.RequiresMountsFor = [config.services.immich.mediaLocation];
+    };
   };
 }

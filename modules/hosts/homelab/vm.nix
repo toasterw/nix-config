@@ -67,7 +67,7 @@
         "d /mnt/NAS/media/music 0775 root media -"
         "d /mnt/NAS/media/torrents 0775 root media -"
         "d /mnt/NAS/storage 0775 root media -"
-        "d /mnt/NAS/immich 0770 immich media -"
+        "d /mnt/NAS/immich 0700 immich immich -"
         "d /mnt/NAS/timemachine 0755 root ${tmGroup} -"
         "d /mnt/NAS/timemachine/tmuser2 0700 tmuser2 ${tmGroup} -"
         "d /mnt/NAS/timemachine/macbook 0700 macbook ${tmGroup} -"
