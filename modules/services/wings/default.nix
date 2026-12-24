@@ -22,9 +22,21 @@ in {
       if declarative
       then renderedConfig
       else cfg.configFile;
+    effectiveSettings =
+      if declarative
+      then
+        lib.recursiveUpdate
+        (lib.optionalAttrs usePodman {
+          docker.log_config = {
+            type = "journald";
+            config = {};
+          };
+        })
+        cfg.settings
+      else {};
     secretsReplacement =
       utils.genJqSecretsReplacement {loadCredential = true;}
-      (cfg.settings or {})
+      effectiveSettings
       renderedJson;
 
     netCfg =
