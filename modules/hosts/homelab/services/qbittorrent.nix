@@ -1,12 +1,12 @@
 {config, ...}: let
   nixosModules = config.flake.modules.nixos;
-  vars = import ../_vars.nix;
 in {
   flake.modules.nixos."hosts/homelab" = {
     config,
     lib,
     pkgs,
     utils,
+    vars,
     ...
   }: let
     torrentsDir = "${vars.mediaDir}/torrents";
@@ -108,7 +108,7 @@ in {
           mediaGroup = "media";
           downloadDir = torrentsDir;
           torrentingPort = lib.mkIf (!hasProtonKey) torrentingPort;
-          allowedLocalSubnets = vars.trustedSubnets ++ ["10.200.0.0/24"];
+          allowedLocalSubnets = ["10.200.0.1/32"];
         };
 
         services.qbittorrent.serverConfig = {
@@ -174,10 +174,11 @@ in {
             General.Locale = "en";
             WebUI = {
               Address = "*";
-              CSRFProtection = false;
-              ClickjackingProtection = false;
-              SecureCookie = false;
-              ServerDomains = "*";
+              CSRFProtection = true;
+              ClickjackingProtection = true;
+              SecureCookie = true;
+              HostHeaderValidation = true;
+              ServerDomains = "qbit.${vars.domain}, 10.200.0.2, 127.0.0.1, localhost";
             };
           };
           RSS.AutoDownloader.DownloadRepacks = true;

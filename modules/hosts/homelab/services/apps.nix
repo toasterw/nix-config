@@ -1,9 +1,8 @@
-let
-  vars = import ../_vars.nix;
-in {
+{
   flake.modules.nixos."hosts/homelab" = {
     config,
     lib,
+    vars,
     ...
   }: let
     hasSecret = name: config.sops.secrets ? ${name};
@@ -19,16 +18,25 @@ in {
       30000
     ];
   in {
+    sops.secrets = {
+      "attic/env".restartUnits = ["atticd.service"];
+      "attic/push-token" = {};
+      "attic/deploy-key" = {};
+      "pterodactyl/app-key".restartUnits = ["pterodactyl-env.service" "phpfpm-pterodactyl.service" "pteroq.service"];
+      "pterodactyl/s3-env".restartUnits = ["pterodactyl-env.service" "phpfpm-pterodactyl.service" "pteroq.service"];
+      "vaultwarden/env".restartUnits = ["vaultwarden.service"];
+      "wings/token".restartUnits = ["wings.service"];
+    };
+
     services.vaultwarden = {
       config.DOMAIN = "https://bitwarden.${vars.domain}";
-      environmentFile = lib.mkIf (hasSecret "vaultwarden/env") config.sops.secrets."vaultwarden/env".path;
+      environmentFile = config.sops.secrets."vaultwarden/env".path;
     };
 
     pterodactyl-panel = {
       appUrl = "https://panel.${vars.domain}";
-      appKeyFile = lib.mkIf (hasSecret "pterodactyl/app-key") config.sops.secrets."pterodactyl/app-key".path;
-      database.passwordFile = lib.mkIf (hasSecret "pterodactyl/db-password") config.sops.secrets."pterodactyl/db-password".path;
-      extraEnvironmentFile = lib.mkIf (hasSecret "pterodactyl/s3-env") config.sops.secrets."pterodactyl/s3-env".path;
+      appKeyFile = config.sops.secrets."pterodactyl/app-key".path;
+      extraEnvironmentFile = config.sops.secrets."pterodactyl/s3-env".path;
       extraEnvironment = {
         APP_TIMEZONE = config.time.timeZone or "Pacific/Auckland";
         TRUSTED_PROXIES = "127.0.0.1";
@@ -36,7 +44,7 @@ in {
       };
     };
 
-    wings = lib.mkIf (hasSecret "wings/token") {
+    wings = {
       openApiFirewall = false;
       settings = {
         debug = false;
@@ -69,7 +77,7 @@ in {
       };
     };
 
-    systemd.services.wings = lib.mkIf (hasSecret "wings/token") {
+    systemd.services.wings = {
       after = ["traefik.service" "nginx.service" "zfs-mount.service"];
     };
 
@@ -79,7 +87,7 @@ in {
     };
 
     services.atticd = {
-      environmentFile = lib.mkIf (hasSecret "attic/env") config.sops.secrets."attic/env".path;
+      environmentFile = config.sops.secrets."attic/env".path;
       settings = {
         compression = {
           type = "zstd";
@@ -110,10 +118,10 @@ in {
           "nixosConfigurations.asahi.config.system.build.toplevel"
           "nixosConfigurations.homelab.config.system.build.toplevel"
         ];
-        tokenFile = lib.mkIf (hasSecret "attic/push-token") config.sops.secrets."attic/push-token".path;
+        tokenFile = config.sops.secrets."attic/push-token".path;
         autoUpdate = {
           branch = "main";
-          sshKeyFile = lib.mkIf (hasSecret "attic/deploy-key") config.sops.secrets."attic/deploy-key".path;
+          sshKeyFile = config.sops.secrets."attic/deploy-key".path;
         };
       };
     };
@@ -127,6 +135,13 @@ in {
         passwordFile = config.sops.secrets."restic/password".path;
         requiresMountsFor = [vars.backupDir];
       };
+    };
+
+    firewall.isolatedServices = {
+      vaultwarden = [];
+      atticd = [];
+      phpfpm-pterodactyl = [];
+      pteroq = [];
     };
   };
 }

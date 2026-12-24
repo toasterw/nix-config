@@ -1,14 +1,23 @@
-let
-  vars = import ../_vars.nix;
-in {
+{
   flake.modules.nixos."hosts/homelab" = {
     config,
     lib,
+    vars,
     ...
   }: let
     hasSecret = name: config.sops.secrets ? ${name};
     secretAttr = name: lib.optionalAttrs (hasSecret name) {_secret = config.sops.secrets.${name}.path;};
   in {
+    sops.secrets = {
+      "bazarr/api-key".restartUnits = ["bazarr.service"];
+      "bazarr/flask-secret".restartUnits = ["bazarr.service"];
+      "prowlarr/env".restartUnits = ["prowlarr.service"];
+      "radarr/api-key".restartUnits = ["bazarr.service"];
+      "radarr/env".restartUnits = ["radarr.service"];
+      "sonarr/api-key".restartUnits = ["bazarr.service"];
+      "sonarr/env".restartUnits = ["sonarr.service"];
+    };
+
     services.sonarr = {
       settings = {
         app.instancename = "Sonarr";
@@ -25,7 +34,7 @@ in {
           analyticsEnabled = false;
         };
       };
-      environmentFiles = lib.optional (hasSecret "sonarr/env") config.sops.secrets."sonarr/env".path;
+      environmentFiles = [config.sops.secrets."sonarr/env".path];
     };
 
     services.radarr = {
@@ -44,7 +53,7 @@ in {
           analyticsEnabled = false;
         };
       };
-      environmentFiles = lib.optional (hasSecret "radarr/env") config.sops.secrets."radarr/env".path;
+      environmentFiles = [config.sops.secrets."radarr/env".path];
     };
 
     services.prowlarr = {
@@ -63,19 +72,16 @@ in {
           analyticsEnabled = false;
         };
       };
-      environmentFiles = lib.optional (hasSecret "prowlarr/env") config.sops.secrets."prowlarr/env".path;
+      environmentFiles = [config.sops.secrets."prowlarr/env".path];
     };
 
     services.bazarr.settings = {
       analytics.enabled = false;
-      auth =
-        {
-          allow_iframe_embedding = false;
-          type = null;
-        }
-        // lib.optionalAttrs (hasSecret "bazarr/api-key") {
-          apikey = secretAttr "bazarr/api-key";
-        };
+      auth = {
+        allow_iframe_embedding = false;
+        type = null;
+        apikey._secret = config.sops.secrets."bazarr/api-key".path;
+      };
       backup = {
         day = 6;
         frequency = "Weekly";
@@ -90,57 +96,54 @@ in {
         unknown_as_fallback = false;
         use_mediainfo = false;
       };
-      general =
-        {
-          adaptive_searching = true;
-          adaptive_searching_delay = "3w";
-          adaptive_searching_delta = "1w";
-          base_url = "";
-          chmod = "0640";
-          chmod_enabled = false;
-          concurrent_jobs = 4;
-          days_to_upgrade_subs = 30;
-          debug = false;
-          embedded_subs_show_desired = true;
-          embedded_subtitles_parser = "ffprobe";
-          enabled_providers = [
-            "opensubtitlescom"
-            "betaseries"
-            "subvault"
-            "subdl"
-            "supersubtitles"
-            "tvsubtitles"
-            "yifysubtitles"
-          ];
-          hi_extension = "hi";
-          instance_name = "Bazarr";
-          ip = "127.0.0.1";
-          minimum_score = 90;
-          minimum_score_movie = 80;
-          movie_default_enabled = true;
-          movie_default_profile = 1;
-          multithreading = true;
-          page_size = 25;
-          port = 6767;
-          serie_default_enabled = true;
-          serie_default_profile = 1;
-          show_live_badge = true;
-          subfolder = "current";
-          theme = "auto";
-          upgrade_frequency = 12;
-          upgrade_manual = true;
-          upgrade_subs = true;
-          use_embedded_subs = true;
-          use_radarr = true;
-          use_scenename = true;
-          use_sonarr = true;
-          utf8_encode = true;
-          wanted_search_frequency = 6;
-          wanted_search_frequency_movie = 6;
-        }
-        // lib.optionalAttrs (hasSecret "bazarr/flask-secret") {
-          flask_secret_key = secretAttr "bazarr/flask-secret";
-        };
+      general = {
+        adaptive_searching = true;
+        adaptive_searching_delay = "3w";
+        adaptive_searching_delta = "1w";
+        base_url = "";
+        chmod = "0640";
+        chmod_enabled = false;
+        concurrent_jobs = 4;
+        days_to_upgrade_subs = 30;
+        debug = false;
+        embedded_subs_show_desired = true;
+        embedded_subtitles_parser = "ffprobe";
+        enabled_providers = [
+          "opensubtitlescom"
+          "betaseries"
+          "subvault"
+          "subdl"
+          "supersubtitles"
+          "tvsubtitles"
+          "yifysubtitles"
+        ];
+        flask_secret_key._secret = config.sops.secrets."bazarr/flask-secret".path;
+        hi_extension = "hi";
+        instance_name = "Bazarr";
+        ip = "127.0.0.1";
+        minimum_score = 90;
+        minimum_score_movie = 80;
+        movie_default_enabled = true;
+        movie_default_profile = 1;
+        multithreading = true;
+        page_size = 25;
+        port = 6767;
+        serie_default_enabled = true;
+        serie_default_profile = 1;
+        show_live_badge = true;
+        subfolder = "current";
+        theme = "auto";
+        upgrade_frequency = 12;
+        upgrade_manual = true;
+        upgrade_subs = true;
+        use_embedded_subs = true;
+        use_radarr = true;
+        use_scenename = true;
+        use_sonarr = true;
+        utf8_encode = true;
+        wanted_search_frequency = 6;
+        wanted_search_frequency_movie = 6;
+      };
       opensubtitlescom =
         {
           username = "toasterw";
@@ -162,42 +165,36 @@ in {
         // lib.optionalAttrs (hasSecret "bazarr/subdl-api-key") {
           api_key = secretAttr "bazarr/subdl-api-key";
         };
-      radarr =
-        {
-          ip = "127.0.0.1";
-          port = 7878;
-          ssl = false;
-          base_url = "";
-          full_update = "Daily";
-          full_update_day = 6;
-          full_update_hour = 4;
-          http_timeout = 60;
-          movies_sync = 60;
-          movies_sync_on_live = true;
-          only_monitored = false;
-          use_ffprobe_cache = true;
-        }
-        // lib.optionalAttrs (hasSecret "radarr/api-key") {
-          apikey = secretAttr "radarr/api-key";
-        };
-      sonarr =
-        {
-          ip = "127.0.0.1";
-          port = 8989;
-          ssl = false;
-          base_url = "";
-          full_update = "Daily";
-          full_update_day = 6;
-          full_update_hour = 4;
-          http_timeout = 60;
-          series_sync = 60;
-          series_sync_on_live = true;
-          only_monitored = false;
-          use_ffprobe_cache = true;
-        }
-        // lib.optionalAttrs (hasSecret "sonarr/api-key") {
-          apikey = secretAttr "sonarr/api-key";
-        };
+      radarr = {
+        apikey._secret = config.sops.secrets."radarr/api-key".path;
+        ip = "127.0.0.1";
+        port = 7878;
+        ssl = false;
+        base_url = "";
+        full_update = "Daily";
+        full_update_day = 6;
+        full_update_hour = 4;
+        http_timeout = 60;
+        movies_sync = 60;
+        movies_sync_on_live = true;
+        only_monitored = false;
+        use_ffprobe_cache = true;
+      };
+      sonarr = {
+        apikey._secret = config.sops.secrets."sonarr/api-key".path;
+        ip = "127.0.0.1";
+        port = 8989;
+        ssl = false;
+        base_url = "";
+        full_update = "Daily";
+        full_update_day = 6;
+        full_update_hour = 4;
+        http_timeout = 60;
+        series_sync = 60;
+        series_sync_on_live = true;
+        only_monitored = false;
+        use_ffprobe_cache = true;
+      };
       subsync = {
         concurrent_syncs = 1;
         engine = "ffsubsync";
@@ -214,7 +211,7 @@ in {
       };
     };
 
-    services.recyclarr.configuration = lib.mkIf (hasSecret "sonarr/api-key" && hasSecret "radarr/api-key") {
+    services.recyclarr.configuration = {
       radarr.main = {
         base_url = "http://127.0.0.1:7878";
         api_key._secret = config.sops.secrets."radarr/api-key".path;
@@ -447,5 +444,13 @@ in {
     systemd.services = lib.genAttrs ["sonarr" "radarr" "bazarr"] (_: {
       unitConfig.RequiresMountsFor = [vars.mediaDir];
     });
+
+    firewall.isolatedServices = {
+      flaresolverr = [];
+      sonarr = ["10.200.0.2/32"];
+      radarr = ["10.200.0.2/32"];
+      prowlarr = ["10.200.0.2/32"];
+      bazarr = [];
+    };
   };
 }

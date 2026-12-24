@@ -24,7 +24,7 @@
       group = lib.mkDefault "immich";
       accelerationDevices = lib.mkDefault (
         if hwAccel
-        then null
+        then ["/dev/dri/renderD128"]
         else []
       );
     };

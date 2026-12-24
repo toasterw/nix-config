@@ -1,10 +1,9 @@
-let
-  vars = import ./_vars.nix;
-in {
+{
   flake.modules.nixos."hosts/homelab" = {
     config,
     lib,
     pkgs,
+    vars,
     ...
   }: let
     mkZfsMount = dataset: {
@@ -13,17 +12,16 @@ in {
       options = ["nofail"];
     };
     wgCfg = config.wireguard-server;
+    trustedInterfaces = [vars.lanInterface] ++ lib.optional wgCfg.enable wgCfg.interfaceName;
   in {
     networking.hostName = "homelab";
     system.stateVersion = "26.11";
 
     boot.tmp.useTmpfs = true;
 
-    # - hardened_usercopy=off: avoids find_vmap_area spinlock soft lockups on concurrent ZFS reads
     # - zfs_arc_max: caps ZFS ARC at 48 GiB (out of 125 GiB)
     # - video=1024x768@60: matches a supported DP-3 fallback mode so fb0 isn't cropped/zoomed
     boot.kernelParams = [
-      "hardened_usercopy=off"
       "zfs.zfs_arc_max=${toString (48 * 1024 * 1024 * 1024)}"
       "video=1024x768@60"
     ];
@@ -80,7 +78,40 @@ in {
       };
     };
 
-    openssh.allowedSubnets = vars.trustedSubnets ++ ["fe80::/10"];
+    openssh = {
+      allowedSubnets = vars.trustedSubnets;
+      allowedInterfaces = trustedInterfaces;
+    };
+
+    # Allow IPv6 link-local SSH, SMB, and mDNS strictly on the LAN VLAN interface
+    # so Docker/container veths cannot reach host services over fe80::/10.
+    firewall = {
+      subnetRules = [
+        {
+          interfaces = [vars.lanInterface];
+          subnets = ["fe80::/10"];
+          tcpPorts = config.services.openssh.ports ++ [445];
+          udpPorts = [5353];
+        }
+      ];
+      isolation = {
+        defaultAllow = [
+          "127.0.0.0/8"
+          "::1/128"
+          "${vars.homelabIpv4}/32"
+          "${vars.homelabIpv6}/128"
+        ];
+        deny = [
+          "10.0.0.0/8"
+          "172.16.0.0/12"
+          "192.168.0.0/16"
+          "169.254.0.0/16"
+          "fc00::/7"
+          "fe80::/10"
+          vars.guaPrefix
+        ];
+      };
+    };
 
     networking.nat.externalInterface = vars.lanInterface;
 
@@ -139,6 +170,7 @@ in {
     };
 
     nfs-server = {
+      allowedInterfaces = trustedInterfaces;
       exports = {
         media = {
           source = vars.mediaDir;
@@ -156,7 +188,8 @@ in {
     };
 
     samba = {
-      allowedSubnets = vars.trustedSubnets ++ ["fe80::/10"];
+      allowedSubnets = vars.trustedSubnets;
+      allowedInterfaces = trustedInterfaces;
       timeMachine = {
         enable = true;
         shareName = "timemachine";
@@ -176,10 +209,22 @@ in {
       address6 = vars.wgAddress6;
       listenPort = 51821;
       privateKeyFile = config.sops.secrets."wireguard-server/private-key".path;
-      trustInterface = true;
+      trustInterface = false;
     };
 
     docker = {
+      externalInterface = vars.lanInterface;
+      blockedLanSubnets = [
+        "10.0.0.0/8"
+        "172.16.0.0/12"
+        "192.168.0.0/16"
+        "169.254.0.0/16"
+      ];
+      blockedLanSubnets6 = [
+        "fc00::/7"
+        "fe80::/10"
+        vars.guaPrefix
+      ];
       trustedForwardInterfaces =
         ["ve-qbittorrent"]
         ++ lib.optional wgCfg.enable wgCfg.interfaceName;
@@ -188,27 +233,7 @@ in {
 
     sops = {
       defaultSopsFile = ../../../secrets/homelab.yaml;
-      secrets = {
-        "acme/env".restartUnits = ["traefik.service"];
-        "attic/env".restartUnits = ["atticd.service"];
-        "attic/push-token" = {};
-        "attic/deploy-key" = {};
-        "bazarr/api-key".restartUnits = ["bazarr.service"];
-        "bazarr/flask-secret".restartUnits = ["bazarr.service"];
-        "pangolin/env".restartUnits = ["pangolin.service" "gerbil.service"];
-        "prowlarr/env".restartUnits = ["prowlarr.service"];
-        "pterodactyl/app-key".restartUnits = ["pterodactyl-env.service" "phpfpm-pterodactyl.service" "pteroq.service"];
-        "pterodactyl/db-password".restartUnits = ["pterodactyl-env.service" "pterodactyl-db-setup.service" "phpfpm-pterodactyl.service" "pteroq.service"];
-        "pterodactyl/s3-env".restartUnits = ["pterodactyl-env.service" "phpfpm-pterodactyl.service" "pteroq.service"];
-        "radarr/api-key".restartUnits = ["bazarr.service"];
-        "radarr/env".restartUnits = ["radarr.service"];
-        "sonarr/api-key".restartUnits = ["bazarr.service"];
-        "sonarr/env".restartUnits = ["sonarr.service"];
-        "tracearr/env".restartUnits = ["docker-tracearr-db.service" "docker-tracearr.service"];
-        "vaultwarden/env".restartUnits = ["vaultwarden.service"];
-        "wings/token".restartUnits = ["wings.service"];
-        "wireguard-server/private-key".restartUnits = ["systemd-networkd.service"];
-      };
+      secrets."wireguard-server/private-key".restartUnits = ["systemd-networkd.service"];
     };
   };
 }

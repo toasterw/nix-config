@@ -115,7 +115,7 @@
               };
             Preferences.WebUI =
               {
-                HostHeaderValidation = false;
+                HostHeaderValidation = lib.mkDefault true;
                 AuthSubnetWhitelistEnabled = cfg.allowedLocalSubnets != [];
                 AuthSubnetWhitelist = lib.concatStringsSep ", " cfg.allowedLocalSubnets;
               }

@@ -5,7 +5,6 @@
     config,
     ...
   }: let
-    cfg = config.pangolin;
     pangolinCfg = config.services.pangolin;
     traefikCfg = config.services.traefik;
     traefikDataDir = traefikCfg.dataDir;
@@ -21,10 +20,6 @@
         chmod -R u+rwX,g+rX,o-rwx '${traefikDataDir}/plugins-local'
       '';
     };
-    hasRoutes = cfg.localRoutes.routes != {};
-    hasAllowList = cfg.localRoutes.allowedSubnets != [];
-    hasLanOnly = lib.any (r: r.lanOnly) (lib.attrValues cfg.localRoutes.routes);
-    enableLanMiddleware = hasLanOnly && hasAllowList;
     preferWildcard = pangolinCfg.settings.domains.domain1.prefer_wildcard_cert or false;
     wildcardDomains = [
       {
@@ -32,80 +27,8 @@
         sans = ["*.${pangolinCfg.baseDomain}"];
       }
     ];
-
-    mkUrl = upstream:
-      if lib.hasPrefix "http://" upstream || lib.hasPrefix "https://" upstream
-      then upstream
-      else "http://${upstream}";
-
-    routeSubmodule = lib.types.submodule {
-      options = {
-        upstream = lib.mkOption {
-          type = lib.types.str;
-          example = "127.0.0.1:8096";
-          description = "Backend address (host:port or full URL) to reverse proxy to.";
-        };
-
-        lanOnly = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Restrict this route to pangolin.localRoutes.allowedSubnets via Traefik ipAllowList.";
-        };
-      };
-    };
-
-    routeRouters =
-      lib.concatMapAttrs (name: route: let
-        hostRule = "Host(`${name}.${pangolinCfg.baseDomain}`)";
-        lanMiddleware = lib.optional (route.lanOnly && enableLanMiddleware) "lan-only";
-      in {
-        "local-${name}-redirect" = {
-          rule = hostRule;
-          entryPoints = ["web"];
-          middlewares = ["redirect-to-https"] ++ lanMiddleware;
-          service = "local-${name}";
-        };
-        "local-${name}" = {
-          rule = hostRule;
-          entryPoints = ["websecure"];
-          middlewares = lanMiddleware;
-          service = "local-${name}";
-          tls =
-            {
-              certResolver = "letsencrypt";
-            }
-            // lib.optionalAttrs preferWildcard {
-              domains = wildcardDomains;
-            };
-        };
-      })
-      cfg.localRoutes.routes;
-
-    routeServices =
-      lib.mapAttrs' (name: route:
-        lib.nameValuePair "local-${name}" {
-          loadBalancer.servers = [
-            {url = mkUrl route.upstream;}
-          ];
-        })
-      cfg.localRoutes.routes;
   in {
     key = "flake.modules.nixos.pangolin";
-
-    options.pangolin.localRoutes = {
-      allowedSubnets = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [];
-        example = ["192.168.0.0/24" "192.168.2.0/24" "10.100.0.0/24"];
-        description = "CIDR subnets allowed to access routes with lanOnly = true.";
-      };
-
-      routes = lib.mkOption {
-        type = lib.types.attrsOf routeSubmodule;
-        default = {};
-        description = "Optional static Traefik routes (<name>.<baseDomain>) declared in Nix alongside Pangolin UI-managed routes.";
-      };
-    };
 
     config = lib.mkMerge [
       {
@@ -144,18 +67,6 @@
           # Work around upstream nixpkgs pangolin.nix passing `sans` as a string in a separate attrset.
           dynamicConfigOptions.http.routers.next-router.tls.domains = lib.mkForce wildcardDomains;
         };
-      })
-
-      (lib.mkIf (pangolinCfg.enable && hasRoutes) {
-        services.traefik.dynamicConfigOptions.http = lib.mkMerge [
-          {
-            routers = routeRouters;
-            services = routeServices;
-          }
-          (lib.mkIf enableLanMiddleware {
-            middlewares.lan-only.ipAllowList.sourceRange = cfg.localRoutes.allowedSubnets;
-          })
-        ];
       })
     ];
   };

@@ -3,6 +3,7 @@
     virtualisation.vmVariant = {
       config,
       lib,
+      vars,
       ...
     }: let
       tmGroup = config.samba.timeMachine.group;
@@ -50,7 +51,10 @@
       };
 
       # Allow SSH connections forwarded through QEMU's 10.0.2.0/24 SLIRP gateway.
-      openssh.allowedSubnets = lib.mkAfter ["10.0.2.0/24"];
+      openssh = {
+        allowedSubnets = lib.mkAfter ["10.0.2.0/24"];
+        allowedInterfaces = lib.mkForce [];
+      };
 
       # Skip bare-metal ZFS pool import, SMART, and Sanoid inside the staging VM.
       boot.zfs = {
@@ -62,18 +66,18 @@
 
       # Provide local stand-in directories for ZFS dataset mountpoints.
       systemd.tmpfiles.rules = [
-        "d /mnt/NAS 0755 root root -"
-        "d /mnt/NAS/media 0775 root media -"
-        "d /mnt/NAS/media/music 0775 root media -"
-        "d /mnt/NAS/media/torrents 0775 root media -"
-        "d /mnt/NAS/storage 0775 root media -"
-        "d /mnt/NAS/immich 0700 immich immich -"
-        "d /mnt/NAS/timemachine 0755 root ${tmGroup} -"
-        "d /mnt/NAS/timemachine/tmuser2 0700 tmuser2 ${tmGroup} -"
-        "d /mnt/NAS/timemachine/macbook 0700 macbook ${tmGroup} -"
-        "d /mnt/NAS/timemachine/tmuser1 0700 tmuser1 ${tmGroup} -"
-        "d /mnt/NAS/backup 0750 root root -"
-        "d /mnt/NAS/attic 0750 ${atticOwner} -"
+        "d ${vars.zfsRoot} 0755 root root -"
+        "d ${vars.mediaDir} 0775 root media -"
+        "d ${vars.mediaDir}/music 0775 root media -"
+        "d ${vars.mediaDir}/torrents 0775 root media -"
+        "d ${vars.storageDir} 0775 root media -"
+        "d ${vars.immichDir} 0700 immich immich -"
+        "d ${vars.timeMachineDir} 0755 root ${tmGroup} -"
+        "d ${vars.timeMachineDir}/tmuser2 0700 tmuser2 ${tmGroup} -"
+        "d ${vars.timeMachineDir}/macbook 0700 macbook ${tmGroup} -"
+        "d ${vars.timeMachineDir}/tmuser1 0700 tmuser1 ${tmGroup} -"
+        "d ${vars.backupDir} 0750 root root -"
+        "d ${vars.atticDir} 0750 ${atticOwner} -"
       ];
 
       # Clear mountpoint guards so services start against the stand-in directories.

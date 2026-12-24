@@ -71,7 +71,7 @@
 
       redisImage = lib.mkOption {
         type = lib.types.str;
-        default = "redis:8-alpine";
+        default = "redis:8.12.2-alpine";
         description = "Redis container image.";
       };
     };
@@ -110,6 +110,7 @@
                 "--network-alias=timescale"
                 "--shm-size=512m"
                 "--ulimit=nofile=65536:65536"
+                "--security-opt=no-new-privileges"
               ];
             };
 
@@ -122,6 +123,7 @@
               extraOptions = [
                 "--network=${networkName}"
                 "--network-alias=redis"
+                "--security-opt=no-new-privileges"
               ];
             };
 
@@ -150,7 +152,7 @@
               ];
               extraOptions = [
                 "--network=${networkName}"
-                "--add-host=host.docker.internal:host-gateway"
+                "--security-opt=no-new-privileges"
               ];
             };
           };

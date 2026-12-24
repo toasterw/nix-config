@@ -267,15 +267,35 @@
               pkgs.git
             ]
             ++ lib.optional autoUpdateCfg.enable pkgs.openssh;
-          environment.XDG_CONFIG_HOME = "/run/attic-prebuild";
+          environment = {
+            HOME = "/run/attic-prebuild";
+            XDG_CONFIG_HOME = "/run/attic-prebuild";
+            XDG_CACHE_HOME = "/var/cache/attic-prebuild";
+          };
           serviceConfig = {
             Type = "oneshot";
+            DynamicUser = true;
+            User = "attic-prebuild";
+            NoNewPrivileges = true;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+            PrivateDevices = true;
+            ProtectKernelTunables = true;
+            ProtectKernelModules = true;
+            ProtectKernelLogs = true;
+            ProtectControlGroups = true;
+            CapabilityBoundingSet = "";
+            LockPersonality = true;
+            RestrictSUIDSGID = true;
             LoadCredential =
               ["token:${toString cfg.prebuild.tokenFile}"]
               ++ lib.optional (autoUpdateCfg.enable && autoUpdateCfg.sshKeyFile != null)
               "deploy-key:${toString autoUpdateCfg.sshKeyFile}";
             RuntimeDirectory = "attic-prebuild";
             RuntimeDirectoryMode = "0700";
+            CacheDirectory = "attic-prebuild";
+            CacheDirectoryMode = "0700";
             StateDirectory = lib.mkIf autoUpdateCfg.enable "attic-prebuild";
             StateDirectoryMode = lib.mkIf autoUpdateCfg.enable "0700";
             Nice = 19;
@@ -286,8 +306,12 @@
           };
           script = ''
             set -uo pipefail
+            umask 077
             token="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/token")"
-            attic login local ${lib.escapeShellArg cfg.prebuild.endpoint} "$token"
+            mkdir -p /run/attic-prebuild/attic
+            printf 'default-server = "local"\n\n[servers.local]\nendpoint = "%s"\ntoken = "%s"\n' \
+              ${lib.escapeShellArg cfg.prebuild.endpoint} "$token" \
+              > /run/attic-prebuild/attic/config.toml
 
             ${
               if autoUpdateCfg.enable

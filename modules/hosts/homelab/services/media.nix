@@ -1,18 +1,10 @@
-let
-  vars = import ../_vars.nix;
-in {
-  flake.modules.nixos."hosts/homelab" = {
+{
+  flake.modules.nixos."hosts/homelab" = {vars, ...}: {
     services.jellyfin = {
-      hardwareAcceleration = {
-        enable = true;
-        type = "qsv";
-        device = "/dev/dri/renderD128";
-      };
+      hardwareAcceleration.type = "qsv";
       transcoding = {
         threadCount = 8;
         throttleTranscoding = true;
-        enableToneMapping = true;
-        enableHardwareEncoding = true;
         enableIntelLowPowerEncoding = true;
         enableSubtitleExtraction = true;
         encodingPreset = "auto";
@@ -20,18 +12,9 @@ in {
         h264Crf = 23;
         h265Crf = 28;
         hardwareDecodingCodecs = {
-          h264 = true;
-          hevc = true;
-          hevc10bit = true;
           mpeg2 = true;
           vc1 = true;
           vp8 = true;
-          vp9 = true;
-          av1 = true;
-        };
-        hardwareEncodingCodecs = {
-          hevc = true;
-          av1 = true;
         };
       };
     };
@@ -59,6 +42,14 @@ in {
         Nice = 10;
         CPUWeight = 20;
       };
+    };
+
+    firewall.isolatedServices = {
+      seerr = [];
+      jellyfin = [];
+      navidrome = [];
+      immich-server = [];
+      immich-machine-learning = [];
     };
   };
 }

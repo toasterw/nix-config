@@ -8,6 +8,12 @@
 
     ruleSubmodule = lib.types.submodule {
       options = {
+        interfaces = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          description = "Optional input interface names used to scope this rule with nftables iifname.";
+        };
+
         subnets = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [];
@@ -28,6 +34,15 @@
       };
     };
 
+    formatIifPrefix = interfaces: let
+      uniqueIfaces = lib.unique interfaces;
+    in
+      if uniqueIfaces == []
+      then ""
+      else if builtins.length uniqueIfaces == 1
+      then "iifname \"${builtins.head uniqueIfaces}\" "
+      else "iifname { ${lib.concatMapStringsSep ", " (i: "\"${i}\"") uniqueIfaces} } ";
+
     formatPorts = ports: let
       uniquePorts = lib.unique ports;
     in
@@ -35,7 +50,9 @@
       then toString (builtins.head uniquePorts)
       else "{ ${lib.concatMapStringsSep ", " toString uniquePorts} }";
 
-    mkRulesForSubnet = proto: ports: subnets:
+    mkRulesForSubnet = interfaces: proto: ports: subnets: let
+      iifPrefix = formatIifPrefix interfaces;
+    in
       lib.optionals (ports != []) (
         map (
           subnet: let
@@ -43,7 +60,7 @@
               if lib.hasInfix ":" subnet
               then "ip6"
               else "ip";
-          in "${family} saddr ${subnet} ${proto} dport ${formatPorts ports} accept"
+          in "${iifPrefix}${family} saddr ${subnet} ${proto} dport ${formatPorts ports} accept"
         ) (lib.unique subnets)
       );
 
@@ -52,18 +69,54 @@
     renderedRules = lib.unique (
       lib.concatMap (
         r:
-          mkRulesForSubnet "tcp" r.tcpPorts r.subnets
-          ++ mkRulesForSubnet "udp" r.udpPorts r.subnets
+          mkRulesForSubnet r.interfaces "tcp" r.tcpPorts r.subnets
+          ++ mkRulesForSubnet r.interfaces "udp" r.udpPorts r.subnets
       )
       activeRules
     );
   in {
     key = "flake.modules.nixos.firewall";
 
-    options.firewall.subnetRules = lib.mkOption {
-      type = lib.types.listOf ruleSubmodule;
-      default = [];
-      description = "Per-subnet nftables input accept rules. Emits one rule per subnet to avoid anonymous set interval-overlap errors.";
+    options.firewall = {
+      subnetRules = lib.mkOption {
+        type = lib.types.listOf ruleSubmodule;
+        default = [];
+        description = "Per-subnet nftables input accept rules. Emits one rule per subnet to avoid anonymous set interval-overlap errors.";
+      };
+
+      isolation = {
+        defaultAllow = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [
+            "127.0.0.0/8"
+            "::1/128"
+          ];
+          description = "Base IPAddressAllow prefixes applied to every service in firewall.isolatedServices.";
+        };
+
+        deny = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [
+            "10.0.0.0/8"
+            "172.16.0.0/12"
+            "192.168.0.0/16"
+            "169.254.0.0/16"
+            "fc00::/7"
+            "fe80::/10"
+          ];
+          description = "IPAddressDeny prefixes applied to every service in firewall.isolatedServices.";
+        };
+      };
+
+      isolatedServices = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+        default = {};
+        example = {
+          sonarr = ["10.200.0.2/32"];
+          jellyfin = [];
+        };
+        description = "Map of systemd service name -> extra IPAddressAllow prefixes for cgroup BPF LAN isolation.";
+      };
     };
 
     config = {
@@ -77,6 +130,13 @@
       networking.firewall.extraInputRules = lib.mkIf (renderedRules != []) (
         lib.concatStringsSep "\n" renderedRules
       );
+
+      systemd.services = lib.mapAttrs (_: extraAllow: {
+        serviceConfig = {
+          IPAddressDeny = cfg.isolation.deny;
+          IPAddressAllow = lib.unique (cfg.isolation.defaultAllow ++ extraAllow);
+        };
+      }) cfg.isolatedServices;
     };
   };
 }

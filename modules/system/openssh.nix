@@ -16,10 +16,18 @@ in {
 
     imports = [firewall];
 
-    options.openssh.allowedSubnets = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [];
-      description = "CIDR subnets allowed to reach OpenSSH ports; when non-empty, disables global openFirewall and emits nftables input rules.";
+    options.openssh = {
+      allowedSubnets = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [];
+        description = "CIDR subnets allowed to reach OpenSSH ports; when non-empty, disables global openFirewall and emits nftables input rules.";
+      };
+
+      allowedInterfaces = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [];
+        description = "Optional input interfaces scoping OpenSSH nftables subnetRules via iifname.";
+      };
     };
 
     config = {
@@ -38,6 +46,7 @@ in {
       };
 
       firewall.subnetRules = lib.optional hasAllowedSubnets {
+        interfaces = cfg.allowedInterfaces;
         subnets = cfg.allowedSubnets;
         tcpPorts = config.services.openssh.ports;
       };

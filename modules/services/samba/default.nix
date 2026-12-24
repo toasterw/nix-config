@@ -8,7 +8,6 @@ in {
   }: let
     cfg = config.samba;
     tm = cfg.timeMachine;
-    hasZfs = config.boot.supportedFilesystems.zfs or false;
     hasAllowedSubnets = cfg.allowedSubnets != [];
     requiredMounts =
       lib.optionals tm.enable (
@@ -67,6 +66,12 @@ in {
         default = [];
         example = ["192.168.0.0/24" "192.168.1.0/24" "10.100.0.0/24"];
         description = "IPv4/IPv6 addresses or CIDRs allowed to reach SMB (TCP 445) and mDNS (UDP 5353) via nftables.";
+      };
+
+      allowedInterfaces = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [];
+        description = "Optional input interfaces scoping Samba nftables subnetRules via iifname.";
       };
 
       workgroup = lib.mkOption {
@@ -158,7 +163,7 @@ in {
               security = "user";
               "map to guest" = "never";
               "server min protocol" = "SMB3_00";
-              "smb encrypt" = "desired";
+              "smb encrypt" = "required";
               "disable netbios" = "yes";
               "smb ports" = "445";
 
@@ -225,21 +230,20 @@ in {
         openFirewall = lib.mkForce false;
         settings.publish = {
           disable-publishing = false;
-          disable-user-service-publishing = false;
+          disable-user-service-publishing = true;
           publish-addresses = true;
         };
         extraServiceFiles.smb = avahiSmbServiceXml;
       };
 
       firewall.subnetRules = lib.optional hasAllowedSubnets {
+        interfaces = cfg.allowedInterfaces;
         subnets = cfg.allowedSubnets;
         tcpPorts = [445];
         udpPorts = [5353];
       };
 
       systemd.services.samba-smbd = {
-        after = lib.optionals hasZfs ["zfs-mount.service"];
-        wants = lib.optionals hasZfs ["zfs-mount.service"];
         unitConfig.RequiresMountsFor = lib.mkIf (requiredMounts != []) requiredMounts;
       };
     };

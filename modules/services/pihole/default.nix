@@ -34,6 +34,12 @@ in {
         description = "CIDR subnets allowed to query DNS on port 53 (TCP/UDP).";
       };
 
+      allowedInterfaces = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [];
+        description = "Optional input interfaces scoping Pi-hole DNS nftables subnetRules via iifname.";
+      };
+
       webHostName = lib.mkOption {
         type = lib.types.str;
         default = "pi.hole";
@@ -122,6 +128,7 @@ in {
       systemd.services.pihole-ftl.after = ["systemd-resolved.service"];
 
       firewall.subnetRules = lib.optional hasAllowedSubnets {
+        interfaces = cfg.allowedInterfaces;
         subnets = cfg.allowedSubnets;
         tcpPorts = [53];
         udpPorts = [53];

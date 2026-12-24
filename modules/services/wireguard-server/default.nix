@@ -142,7 +142,7 @@
         };
 
         firewall = {
-          allowedUDPPorts = lib.mkIf cfg.openFirewall [cfg.listenPort];
+          allowedUDPPorts = lib.mkIf (cfg.openFirewall && cfg.peers != []) [cfg.listenPort];
           trustedInterfaces = lib.mkIf cfg.trustInterface [cfg.interfaceName];
         };
       };

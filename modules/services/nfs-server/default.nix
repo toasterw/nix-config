@@ -7,7 +7,6 @@ in {
     ...
   }: let
     cfg = config.nfs-server;
-    hasZfs = config.boot.supportedFilesystems.zfs or false;
 
     clientSubmodule = lib.types.submodule {
       options = {
@@ -82,6 +81,12 @@ in {
         description = "NFSv4 pseudo-root directory under which exports are bind-mounted (exported with fsid=0).";
       };
 
+      allowedInterfaces = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [];
+        description = "Optional input interfaces scoping NFS nftables subnetRules via iifname.";
+      };
+
       exports = lib.mkOption {
         type = lib.types.attrsOf exportSubmodule;
         default = {};
@@ -129,43 +134,31 @@ in {
         };
       };
 
-      # Bind-mount sources into the NFSv4 pseudo-root without using `depends` (ZFS datasets are mounted
-      # by zfs-mount.service rather than declared in fileSystems). `nofail` avoids blocking boot if the
+      # Bind-mount sources into the NFSv4 pseudo-root; `nofail` avoids blocking boot if the
       # pool has not been initialized yet.
       fileSystems =
         lib.mapAttrs' (name: exp:
           lib.nameValuePair "${cfg.exportRoot}/${name}" {
             device = exp.source;
             fsType = "none";
-            options =
-              [
-                "bind"
-                "nofail"
-                "x-systemd.requires-mounts-for=${exp.source}"
-              ]
-              ++ lib.optionals hasZfs [
-                "x-systemd.after=zfs-mount.service"
-              ];
+            options = [
+              "bind"
+              "nofail"
+              "x-systemd.requires-mounts-for=${exp.source}"
+            ];
           })
         cfg.exports;
 
       firewall.subnetRules = lib.optional hasClients {
+        interfaces = cfg.allowedInterfaces;
         subnets = allClients;
         tcpPorts = [2049];
       };
 
-      systemd.services = {
-        nfs-server = {
-          after = lib.optionals hasZfs ["zfs-mount.service"];
-          wants = lib.optionals hasZfs ["zfs-mount.service"];
-          unitConfig.RequiresMountsFor = lib.mkIf (cfg.exports != {}) (
-            map (name: "${cfg.exportRoot}/${name}") (lib.attrNames cfg.exports)
-          );
-        };
-
-        nfs-mountd = lib.mkIf hasZfs {
-          after = ["zfs-mount.service"];
-        };
+      systemd.services.nfs-server = {
+        unitConfig.RequiresMountsFor = lib.mkIf (cfg.exports != {}) (
+          map (name: "${cfg.exportRoot}/${name}") (lib.attrNames cfg.exports)
+        );
       };
     };
   };

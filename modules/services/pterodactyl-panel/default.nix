@@ -14,6 +14,8 @@
     state = cfg.dataDir;
     secretsEnv = "/run/pterodactyl/secrets.env";
 
+    redisCfg = config.services.redis.servers.pterodactyl;
+
     env =
       {
         APP_ENV = "production";
@@ -21,12 +23,11 @@
         APP_URL = cfg.appUrl;
 
         DB_CONNECTION = "mysql";
-        DB_HOST = cfg.database.host;
-        DB_PORT = toString cfg.database.port;
         DB_DATABASE = cfg.database.name;
         DB_USERNAME = cfg.database.user;
 
-        REDIS_HOST = "127.0.0.1";
+        REDIS_SCHEME = "unix";
+        REDIS_PATH = redisCfg.unixSocket;
         CACHE_DRIVER = "redis";
         CACHE_STORE = "redis";
         SESSION_DRIVER = "redis";
@@ -40,6 +41,17 @@
         APP_EVENTS_CACHE = "${state}/cache/events.php";
         VIEW_COMPILED_PATH = "${state}/storage/framework/views";
       }
+      // (
+        if cfg.database.createLocally
+        then {
+          DB_HOST = "";
+          DB_SOCKET = "/run/mysqld/mysqld.sock";
+        }
+        else {
+          DB_HOST = cfg.database.host;
+          DB_PORT = toString cfg.database.port;
+        }
+      )
       // cfg.extraEnvironment;
 
     appServiceConfig = {
@@ -47,6 +59,33 @@
       Group = cfg.group;
       EnvironmentFile = secretsEnv;
       WorkingDirectory = appDir;
+    };
+
+    hardenedServiceConfig = {
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectKernelLogs = true;
+      ProtectControlGroups = true;
+      ProtectClock = true;
+      ProtectHostname = true;
+      ProtectProc = "invisible";
+      ProcSubset = "pid";
+      LockPersonality = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      RestrictNamespaces = true;
+      RemoveIPC = true;
+      CapabilityBoundingSet = "";
+      SystemCallArchitectures = "native";
+      SystemCallFilter = ["@system-service" "~@privileged" "~@resources"];
+      RestrictAddressFamilies = ["AF_UNIX" "AF_INET" "AF_INET6"];
+      ReadWritePaths = [state];
+      UMask = "0027";
     };
 
     appUnitDeps = ["pterodactyl-env.service"];
@@ -60,7 +99,9 @@
       cd ${appDir}
       export PATH=${lib.makeBinPath [pkgs.mariadb]}:$PATH
       export APP_KEY="$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.appKeyFile)})"
-      export DB_PASSWORD="$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.database.passwordFile)})"
+      ${lib.optionalString (!cfg.database.createLocally && cfg.database.passwordFile != null) ''
+        export DB_PASSWORD="$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.database.passwordFile)})"
+      ''}
       ${lib.concatStringsSep "\n" (lib.mapAttrsToList
         (n: v: "export ${n}=${lib.escapeShellArg v}")
         env)}
@@ -78,9 +119,9 @@
     options.pterodactyl-panel = {
       enable = lib.mkOption {
         type = lib.types.bool;
-        default = cfg.appKeyFile != null && cfg.database.passwordFile != null;
-        defaultText = lib.literalExpression "config.pterodactyl-panel.appKeyFile != null && config.pterodactyl-panel.database.passwordFile != null";
-        description = "Whether to enable Pterodactyl Panel (defaults to true when both appKeyFile and database.passwordFile are set).";
+        default = cfg.appKeyFile != null && (cfg.database.createLocally || cfg.database.passwordFile != null);
+        defaultText = lib.literalExpression "config.pterodactyl-panel.appKeyFile != null && (config.pterodactyl-panel.database.createLocally || config.pterodactyl-panel.database.passwordFile != null)";
+        description = "Whether to enable Pterodactyl Panel (defaults to true when appKeyFile is set and database auth is configured).";
       };
 
       package = lib.mkOption {
@@ -196,14 +237,15 @@
             message = "pterodactyl-panel.appKeyFile must be set when pterodactyl-panel is enabled.";
           }
           {
-            assertion = cfg.database.passwordFile != null;
-            message = "pterodactyl-panel.database.passwordFile must be set when pterodactyl-panel is enabled.";
+            assertion = cfg.database.createLocally || cfg.database.passwordFile != null;
+            message = "pterodactyl-panel.database.passwordFile must be set when pterodactyl-panel.database.createLocally is false.";
           }
         ];
 
         users.users.${cfg.user} = {
           isSystemUser = true;
           group = cfg.group;
+          extraGroups = [redisCfg.group];
           home = cfg.dataDir;
         };
         users.groups.${cfg.group} = {};
@@ -226,8 +268,8 @@
 
         services.redis.servers.pterodactyl = {
           enable = true;
-          bind = "127.0.0.1";
-          port = 6379;
+          port = 0;
+          unixSocketPerm = 660;
         };
 
         systemd.services.pterodactyl-env = {
@@ -243,7 +285,9 @@
             umask 077
             {
               printf 'APP_KEY=%s\n' "$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.appKeyFile)})"
-              printf 'DB_PASSWORD=%s\n' "$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.database.passwordFile)})"
+              ${lib.optionalString (!cfg.database.createLocally && cfg.database.passwordFile != null) ''
+                printf 'DB_PASSWORD=%s\n' "$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.database.passwordFile)})"
+              ''}
               ${lib.optionalString (cfg.extraEnvironmentFile != null) ''
                 cat ${lib.escapeShellArg (toString cfg.extraEnvironmentFile)}
                 printf '\n'
@@ -259,16 +303,14 @@
           after =
             appUnitDeps
             ++ ["redis-pterodactyl.service"]
-            ++ lib.optionals cfg.database.createLocally [
-              "mysql.service"
-              "pterodactyl-db-setup.service"
-            ];
+            ++ lib.optional cfg.database.createLocally "mysql.service";
           wants = ["redis-pterodactyl.service"];
           path = [pkgs.mariadb];
           environment = env;
           restartTriggers = [cfg.package];
           serviceConfig =
             appServiceConfig
+            // hardenedServiceConfig
             // {
               Type = "oneshot";
               RemainAfterExit = true;
@@ -298,7 +340,14 @@
           after = appUnitDeps ++ ["pterodactyl-migrate.service"];
           environment = env;
           restartTriggers = [cfg.package];
-          serviceConfig.EnvironmentFile = secretsEnv;
+          serviceConfig = {
+            EnvironmentFile = secretsEnv;
+            # Upstream phpfpm already sets full systemd sandboxing plus the capabilities
+            # (CAP_CHOWN/CAP_SETUID/CAP_SETGID) needed to chown the nginx socket and drop to cfg.user.
+            ProtectSystem = lib.mkForce "strict";
+            RestrictAddressFamilies = lib.mkForce ["AF_UNIX" "AF_INET" "AF_INET6"];
+            ReadWritePaths = [state];
+          };
         };
 
         # Local-only Nginx bridge for PHP-FPM; Pangolin/Traefik terminates TLS on :80/:443.
@@ -348,6 +397,7 @@
           startLimitBurst = 30;
           serviceConfig =
             appServiceConfig
+            // hardenedServiceConfig
             // {
               ExecStart = "${php}/bin/php artisan queue:work --queue=high,standard,low --sleep=3 --tries=3";
               Restart = "always";
@@ -362,6 +412,7 @@
           environment = env;
           serviceConfig =
             appServiceConfig
+            // hardenedServiceConfig
             // {
               Type = "oneshot";
               ExecStart = "${php}/bin/php artisan schedule:run";
@@ -381,34 +432,17 @@
         services.mysql = {
           enable = true;
           package = lib.mkDefault pkgs.mariadb;
+          settings.mysqld.skip-networking = lib.mkDefault true;
           ensureDatabases = [cfg.database.name];
+          ensureUsers = [
+            {
+              name = cfg.database.user;
+              ensurePermissions."${cfg.database.name}.*" = "ALL PRIVILEGES";
+            }
+          ];
         };
 
         services.mysqlBackup.databases = [cfg.database.name];
-
-        systemd.services.pterodactyl-db-setup = {
-          description = "Pterodactyl database user";
-          requires = ["mysql.service"];
-          after = ["mysql.service"];
-          before = ["pterodactyl-migrate.service"];
-          wantedBy = ["multi-user.target"];
-          path = [
-            config.services.mysql.package
-            pkgs.gnused
-          ];
-          serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = true;
-          };
-          script = ''
-            pass="$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.database.passwordFile)} | sed "s/'/'''/g")"
-            mariadb -u root <<SQL
-            CREATE USER IF NOT EXISTS '${cfg.database.user}'@'127.0.0.1' IDENTIFIED BY '$pass';
-            ALTER USER '${cfg.database.user}'@'127.0.0.1' IDENTIFIED BY '$pass';
-            GRANT ALL PRIVILEGES ON \`${cfg.database.name}\`.* TO '${cfg.database.user}'@'127.0.0.1' WITH GRANT OPTION;
-            SQL
-          '';
-        };
       })
     ]);
   };
