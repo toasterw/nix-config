@@ -10,8 +10,10 @@ let
   homelabIpv4 = "192.168.2.10";
   homelabIpv6 = "2407:7000:af9a:f103::10";
   wgAddress6 = "${ulaPrefix}:100::1/64";
+  # Ryzen 9 5900X CCD 1 (6C/12T), keeping CCD 0 (0-5,12-17) clear for game servers & interactive services.
+  ccd1Cpus = "6-11,18-23";
 in {
-  inherit pool zfsRoot physicalInterface lanVlanId ulaPrefix guaPrefix homelabIpv4 homelabIpv6 wgAddress6;
+  inherit pool zfsRoot physicalInterface lanVlanId ulaPrefix guaPrefix homelabIpv4 homelabIpv6 wgAddress6 ccd1Cpus;
   domain = "toaster.nz";
   email = "admin@toaster.nz";
   lanInterface =

@@ -85,6 +85,13 @@ in {
           type = "zstd";
           level = 1;
         };
+        # Disable FastCDC chunking so each NAR is a single sequential file on the NAS HDD pool.
+        chunking = {
+          nar-size-threshold = 0;
+          min-size = 16384;
+          avg-size = 65536;
+          max-size = 262144;
+        };
         storage = {
           type = "local";
           path = vars.atticDir;
@@ -93,17 +100,21 @@ in {
     };
 
     attic = {
-      # Pin Attic + Nix builds to CCD 1 on the Ryzen 9 5900X (6C/12T), leaving CCD 0 (0-5,12-17) free for game servers & services.
-      allowedCPUs = "6-11,18-23";
+      allowedCPUs = vars.ccd1Cpus;
       prebuild = {
-        dates = "12:00";
+        dates = "10:00";
         cores = 6;
         pushJobs = 4;
         targets = [
           "nixosConfigurations.nixos.config.system.build.toplevel"
           "nixosConfigurations.asahi.config.system.build.toplevel"
+          "nixosConfigurations.homelab.config.system.build.toplevel"
         ];
         tokenFile = lib.mkIf (hasSecret "attic/push-token") config.sops.secrets."attic/push-token".path;
+        autoUpdate = {
+          branch = "main";
+          sshKeyFile = lib.mkIf (hasSecret "attic/deploy-key") config.sops.secrets."attic/deploy-key".path;
+        };
       };
     };
 

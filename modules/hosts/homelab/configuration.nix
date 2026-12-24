@@ -192,6 +192,7 @@ in {
         "acme/env".restartUnits = ["traefik.service"];
         "attic/env".restartUnits = ["atticd.service"];
         "attic/push-token" = {};
+        "attic/deploy-key" = {};
         "bazarr/api-key".restartUnits = ["bazarr.service"];
         "bazarr/flask-secret".restartUnits = ["bazarr.service"];
         "pangolin/env".restartUnits = ["pangolin.service" "gerbil.service"];

@@ -113,6 +113,51 @@
         ];
         description = "Extra flags passed to `nix build` for each pre-build target.";
       };
+
+      autoUpdate = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = cfg.prebuild.autoUpdate.sshKeyFile != null;
+          defaultText = lib.literalExpression "config.attic.prebuild.autoUpdate.sshKeyFile != null";
+          description = "Run `nix flake update` before pre-building and push the updated flake.lock only if all targets build and push cleanly.";
+        };
+
+        repo = lib.mkOption {
+          type = lib.types.str;
+          default = "git@github.com:toasterw/nix-config.git";
+          description = "Git SSH URL of the flake repository to update and push.";
+        };
+
+        branch = lib.mkOption {
+          type = lib.types.str;
+          default = "main";
+          description = "Git branch to update and push flake.lock changes to.";
+        };
+
+        sshKeyFile = lib.mkOption {
+          type = lib.types.nullOr lib.types.externalPath;
+          default = null;
+          description = "Path to an SSH private deploy key with write access to the repository (sops-nix compatible).";
+        };
+
+        authorName = lib.mkOption {
+          type = lib.types.str;
+          default = "builder";
+          description = "Git author/committer name for automated flake.lock commits.";
+        };
+
+        authorEmail = lib.mkOption {
+          type = lib.types.str;
+          default = "attic@toaster.nz";
+          description = "Git author/committer email for automated flake.lock commits.";
+        };
+
+        commitMessage = lib.mkOption {
+          type = lib.types.str;
+          default = "update lockfile";
+          description = "Commit message for automated flake.lock updates.";
+        };
+      };
       };
     };
 
@@ -172,7 +217,22 @@
           lib.optional isCustomLocalStorage "z '${storagePath}' 0750 ${atticCfg.user} ${atticCfg.group} -";
       })
 
-      (lib.mkIf cfg.prebuild.enable {
+      (lib.mkIf cfg.prebuild.enable (let
+        autoUpdateCfg = cfg.prebuild.autoUpdate;
+        buildArgs =
+          cfg.prebuild.extraBuildArgs
+          ++ lib.optionals (cfg.prebuild.cores != null) [
+            "--cores"
+            (toString cfg.prebuild.cores)
+          ];
+      in {
+        assertions = [
+          {
+            assertion = !autoUpdateCfg.enable || autoUpdateCfg.sshKeyFile != null;
+            message = "attic.prebuild.autoUpdate.enable requires attic.prebuild.autoUpdate.sshKeyFile to be set.";
+          }
+        ];
+
         boot.binfmt.emulatedSystems = lib.mkIf cfg.prebuild.emulateAarch64 (lib.mkDefault ["aarch64-linux"]);
 
         nix = {
@@ -199,45 +259,86 @@
           after = ["network-online.target"] ++ lib.optional usesLocalAtticd "atticd.service";
           wants = ["network-online.target"];
           requires = lib.optional usesLocalAtticd "atticd.service";
-          path = [
-            config.nix.package
-            pkgs.attic-client
-            pkgs.coreutils
-            pkgs.git
-          ];
+          path =
+            [
+              config.nix.package
+              pkgs.attic-client
+              pkgs.coreutils
+              pkgs.git
+            ]
+            ++ lib.optional autoUpdateCfg.enable pkgs.openssh;
           environment.XDG_CONFIG_HOME = "/run/attic-prebuild";
           serviceConfig = {
             Type = "oneshot";
-            LoadCredential = ["token:${toString cfg.prebuild.tokenFile}"];
+            LoadCredential =
+              ["token:${toString cfg.prebuild.tokenFile}"]
+              ++ lib.optional (autoUpdateCfg.enable && autoUpdateCfg.sshKeyFile != null)
+              "deploy-key:${toString autoUpdateCfg.sshKeyFile}";
             RuntimeDirectory = "attic-prebuild";
             RuntimeDirectoryMode = "0700";
+            StateDirectory = lib.mkIf autoUpdateCfg.enable "attic-prebuild";
+            StateDirectoryMode = lib.mkIf autoUpdateCfg.enable "0700";
             Nice = 19;
             IOSchedulingClass = "idle";
             CPUWeight = 10;
             IOWeight = 10;
             AllowedCPUs = lib.mkIf (cfg.allowedCPUs != null) cfg.allowedCPUs;
           };
-          script = let
-            buildArgs =
-              cfg.prebuild.extraBuildArgs
-              ++ lib.optionals (cfg.prebuild.cores != null) [
-                "--cores"
-                (toString cfg.prebuild.cores)
-              ];
-          in ''
+          script = ''
             set -uo pipefail
             token="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/token")"
             attic login local ${lib.escapeShellArg cfg.prebuild.endpoint} "$token"
 
+            ${
+              if autoUpdateCfg.enable
+              then ''
+                export GIT_SSH_COMMAND="ssh -i '$CREDENTIALS_DIRECTORY/deploy-key' -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/var/lib/attic-prebuild/known_hosts"
+                repo_dir="/var/lib/attic-prebuild/repo"
+                branch=${lib.escapeShellArg autoUpdateCfg.branch}
+
+                if [ ! -d "$repo_dir/.git" ]; then
+                  rm -rf "$repo_dir"
+                  git clone --branch "$branch" --single-branch ${lib.escapeShellArg autoUpdateCfg.repo} "$repo_dir" || exit 1
+                fi
+
+                cd "$repo_dir" || exit 1
+                git fetch origin "$branch" || exit 1
+                git checkout -B "$branch" "origin/$branch" || exit 1
+                git clean -fd || exit 1
+
+                echo "==> Updating flake.lock on $branch"
+                if ! nix flake update; then
+                  echo "ERROR: nix flake update failed" >&2
+                  exit 1
+                fi
+
+                lock_updated=0
+                if ! git diff --quiet -- flake.lock; then
+                  lock_updated=1
+                  git -c user.name=${lib.escapeShellArg autoUpdateCfg.authorName} \
+                      -c user.email=${lib.escapeShellArg autoUpdateCfg.authorEmail} \
+                      commit -m ${lib.escapeShellArg autoUpdateCfg.commitMessage} -- flake.lock || exit 1
+                else
+                  echo "==> flake.lock already up to date"
+                fi
+
+                flake_ref="git+file://$repo_dir"
+              ''
+              else ''
+                flake_ref=${lib.escapeShellArg cfg.prebuild.flake}
+              ''
+            }
+
             failed=0
             for attr in ${lib.escapeShellArgs cfg.prebuild.targets}; do
-              echo "==> Building ${cfg.prebuild.flake}#$attr"
-              if ! mapfile -t outs < <(nix build ${lib.escapeShellArgs buildArgs} --no-link --print-out-paths ${lib.escapeShellArg cfg.prebuild.flake}"#$attr"); then
+              echo "==> Building $flake_ref#$attr"
+              if ! out_str="$(nix build ${lib.escapeShellArgs buildArgs} --no-link --print-out-paths "$flake_ref#$attr")"; then
                 echo "ERROR: build failed for $attr" >&2
                 failed=1
                 continue
               fi
-              if [ "''${#outs[@]}" -eq 0 ]; then
+              mapfile -t outs <<< "$out_str"
+              if [ "''${#outs[@]}" -eq 0 ] || [ -z "''${outs[0]}" ]; then
                 echo "ERROR: no store outputs for $attr" >&2
                 failed=1
                 continue
@@ -248,6 +349,26 @@
                 failed=1
               fi
             done
+
+            ${lib.optionalString autoUpdateCfg.enable ''
+              if [ "$lock_updated" -eq 1 ]; then
+                if [ "$failed" -eq 0 ]; then
+                  echo "==> All targets built and pushed; pushing updated flake.lock to origin/$branch"
+                  git fetch origin "$branch"
+                  if ! git rebase "origin/$branch"; then
+                    git rebase --abort || true
+                    echo "ERROR: failed to rebase flake.lock update onto origin/$branch" >&2
+                    exit 1
+                  fi
+                  if ! git push origin "HEAD:refs/heads/$branch"; then
+                    echo "ERROR: failed to push flake.lock update to origin/$branch" >&2
+                    exit 1
+                  fi
+                else
+                  echo "WARN: skipping flake.lock push because one or more targets failed" >&2
+                fi
+              fi
+            ''}
             exit "$failed"
           '';
         };
@@ -261,7 +382,7 @@
             Persistent = false;
           };
         };
-      })
+      }))
     ];
   };
 }

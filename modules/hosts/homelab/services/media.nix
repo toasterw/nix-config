@@ -40,6 +40,25 @@ in {
 
     services.immich.mediaLocation = "${vars.immichDir}/library";
 
-    systemd.services.jellyfin.unitConfig.RequiresMountsFor = [vars.mediaDir];
+    systemd.services = {
+      jellyfin = {
+        unitConfig.RequiresMountsFor = [vars.mediaDir];
+        serviceConfig = {
+          AllowedCPUs = vars.ccd1Cpus;
+          Nice = 10;
+          CPUWeight = 20;
+        };
+      };
+      immich-server.serviceConfig = {
+        AllowedCPUs = vars.ccd1Cpus;
+        Nice = 10;
+        CPUWeight = 20;
+      };
+      immich-machine-learning.serviceConfig = {
+        AllowedCPUs = vars.ccd1Cpus;
+        Nice = 10;
+        CPUWeight = 20;
+      };
+    };
   };
 }
