@@ -1,7 +1,6 @@
 {inputs, ...}: {
   flake.modules.nixos."hosts/homelab" = {
     config,
-    lib,
     pkgs,
     ...
   }: let
@@ -21,10 +20,11 @@
       customComponents = [
         froniusModbus
       ];
-      extraPackages = ps: with ps; [
-        modbus-connection
-        tmodbus
-      ];
+      extraPackages = ps:
+        with ps; [
+          modbus-connection
+          tmodbus
+        ];
       extraComponents = [
         "default_config"
         "analytics"

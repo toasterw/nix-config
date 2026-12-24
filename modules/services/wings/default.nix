@@ -147,14 +147,23 @@ in {
           environment = lib.mkIf usePodman {
             DOCKER_HOST = "unix:///run/podman/podman.sock";
           };
-          after =
-            [
-              (if usePodman then "podman.socket" else "docker.service")
-              "network-online.target"
-            ];
+          after = [
+            (
+              if usePodman
+              then "podman.socket"
+              else "docker.service"
+            )
+            "network-online.target"
+          ];
           wants = ["network-online.target"];
           partOf = lib.optional (!usePodman) "docker.service";
-          requires = [(if usePodman then "podman.socket" else "docker.service")];
+          requires = [
+            (
+              if usePodman
+              then "podman.socket"
+              else "docker.service"
+            )
+          ];
           startLimitIntervalSec = 180;
           startLimitBurst = 30;
           unitConfig = lib.mkIf (!declarative) {

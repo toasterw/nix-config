@@ -83,79 +83,79 @@ in {
       virtualisation.oci-containers = {
         backend = lib.mkDefault "podman";
         containers = {
-            tracearr-db = {
-              image = cfg.timescaleImage;
-              cmd = [
-                "postgres"
-                "-c"
-                "timescaledb.license=timescale"
-                "-c"
-                "timescaledb.max_tuples_decompressed_per_dml_transaction=100000"
-                "-c"
-                "max_locks_per_transaction=4096"
-                "-c"
-                "timescaledb.telemetry_level=off"
-                "-c"
-                "max_connections=150"
-              ];
-              environment = {
-                POSTGRES_USER = "tracearr";
-                POSTGRES_DB = "tracearr";
-              };
-              environmentFiles = lib.optional (cfg.environmentFile != null) cfg.environmentFile;
-              volumes = [
-                "${cfg.dataDir}/timescale:/home/postgres/pgdata/data"
-              ];
-              extraOptions = [
-                "--network=${networkName}"
-                "--network-alias=timescale"
-                "--shm-size=512m"
-                "--ulimit=nofile=65536:65536"
-                "--security-opt=no-new-privileges"
-              ];
+          tracearr-db = {
+            image = cfg.timescaleImage;
+            cmd = [
+              "postgres"
+              "-c"
+              "timescaledb.license=timescale"
+              "-c"
+              "timescaledb.max_tuples_decompressed_per_dml_transaction=100000"
+              "-c"
+              "max_locks_per_transaction=4096"
+              "-c"
+              "timescaledb.telemetry_level=off"
+              "-c"
+              "max_connections=150"
+            ];
+            environment = {
+              POSTGRES_USER = "tracearr";
+              POSTGRES_DB = "tracearr";
             };
+            environmentFiles = lib.optional (cfg.environmentFile != null) cfg.environmentFile;
+            volumes = [
+              "${cfg.dataDir}/timescale:/home/postgres/pgdata/data"
+            ];
+            extraOptions = [
+              "--network=${networkName}"
+              "--network-alias=timescale"
+              "--shm-size=512m"
+              "--ulimit=nofile=65536:65536"
+              "--security-opt=no-new-privileges"
+            ];
+          };
 
-            tracearr-redis = {
-              image = cfg.redisImage;
-              cmd = ["redis-server" "--appendonly" "yes"];
-              volumes = [
-                "${cfg.dataDir}/redis:/data"
-              ];
-              extraOptions = [
-                "--network=${networkName}"
-                "--network-alias=redis"
-                "--security-opt=no-new-privileges"
-              ];
-            };
+          tracearr-redis = {
+            image = cfg.redisImage;
+            cmd = ["redis-server" "--appendonly" "yes"];
+            volumes = [
+              "${cfg.dataDir}/redis:/data"
+            ];
+            extraOptions = [
+              "--network=${networkName}"
+              "--network-alias=redis"
+              "--security-opt=no-new-privileges"
+            ];
+          };
 
-            tracearr = {
-              image = cfg.image;
-              dependsOn = [
-                "tracearr-db"
-                "tracearr-redis"
-              ];
-              ports = [
-                "${cfg.bindAddress}:${toString cfg.port}:3000"
-              ];
-              environment = {
-                NODE_ENV = "production";
-                HOST = "0.0.0.0";
-                TZ = config.time.timeZone or "UTC";
-                REDIS_URL = "redis://redis:6379";
-                CORS_ORIGIN = cfg.corsOrigin;
-                TRUST_PROXY = "true";
-                LOG_LEVEL = "info";
-              };
-              environmentFiles = lib.optional (cfg.environmentFile != null) cfg.environmentFile;
-              volumes = [
-                "${cfg.dataDir}/backups:/data/backup"
-                "${cfg.cacheDir}/images:/data/tracearr/image-cache"
-              ];
-              extraOptions = [
-                "--network=${networkName}"
-                "--security-opt=no-new-privileges"
-              ];
+          tracearr = {
+            image = cfg.image;
+            dependsOn = [
+              "tracearr-db"
+              "tracearr-redis"
+            ];
+            ports = [
+              "${cfg.bindAddress}:${toString cfg.port}:3000"
+            ];
+            environment = {
+              NODE_ENV = "production";
+              HOST = "0.0.0.0";
+              TZ = config.time.timeZone or "UTC";
+              REDIS_URL = "redis://redis:6379";
+              CORS_ORIGIN = cfg.corsOrigin;
+              TRUST_PROXY = "true";
+              LOG_LEVEL = "info";
             };
+            environmentFiles = lib.optional (cfg.environmentFile != null) cfg.environmentFile;
+            volumes = [
+              "${cfg.dataDir}/backups:/data/backup"
+              "${cfg.cacheDir}/images:/data/tracearr/image-cache"
+            ];
+            extraOptions = [
+              "--network=${networkName}"
+              "--security-opt=no-new-privileges"
+            ];
+          };
         };
       };
 

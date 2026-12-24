@@ -6,9 +6,11 @@
   }: let
     cfg = config.podman;
     hasForwardRules =
-      cfg.externalInterface != null
+      cfg.externalInterface
+      != null
       && (
-        cfg.trustedForwardInterfaces != []
+        cfg.trustedForwardInterfaces
+        != []
         || cfg.trustedForwardInterfaces6 != []
         || cfg.containerInterfaces != []
       );
@@ -44,10 +46,9 @@
       ) (lib.unique cfg.blockedLanSubnets6)
     );
 
-    containerIntraBridge =
-      map (
-        iface: "iifname \"${iface}\" oifname \"${iface}\" accept"
-      ) (lib.unique cfg.containerInterfaces);
+    containerIntraBridge = map (
+      iface: "iifname \"${iface}\" oifname \"${iface}\" accept"
+    ) (lib.unique cfg.containerInterfaces);
 
     containerAllowWan =
       lib.optional (cfg.containerInterfaces != [])

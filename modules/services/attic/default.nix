@@ -34,130 +34,130 @@
       };
 
       prebuild = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = cfg.prebuild.tokenFile != null && cfg.prebuild.targets != [];
-        defaultText = lib.literalExpression "config.attic.prebuild.tokenFile != null && config.attic.prebuild.targets != []";
-        description = "Whether to run a scheduled pre-build job that builds flake targets and pushes them to Attic (defaults to true when both tokenFile and targets are set).";
-      };
-
-      flake = lib.mkOption {
-        type = lib.types.str;
-        default = "github:toasterw/nix-config";
-        description = "Flake URI to build pre-build targets from.";
-      };
-
-      targets = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [];
-        example = [
-          "nixosConfigurations.nixos.config.system.build.toplevel"
-          "nixosConfigurations.asahi.config.system.build.toplevel"
-        ];
-        description = "Flake output attributes to build and push to Attic.";
-      };
-
-      cache = lib.mkOption {
-        type = lib.types.str;
-        default = "homelab";
-        description = "Attic cache name to push pre-built closures into.";
-      };
-
-      endpoint = lib.mkOption {
-        type = lib.types.str;
-        default = "http://${atticCfg.settings.listen}";
-        defaultText = lib.literalExpression ''"http://''${config.services.atticd.settings.listen}"'';
-        description = "Attic server URL used by the pre-build job.";
-      };
-
-      tokenFile = lib.mkOption {
-        type = lib.types.nullOr lib.types.externalPath;
-        default = null;
-        description = "Path to a file containing the raw Attic push token (sops-nix compatible).";
-      };
-
-      dates = lib.mkOption {
-        type = lib.types.str;
-        default = "04:00";
-        description = "systemd.time OnCalendar schedule for the pre-build timer.";
-      };
-
-      emulateAarch64 = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable aarch64-linux binfmt emulation so x86_64 hosts can pre-build ARM targets.";
-      };
-
-      cores = lib.mkOption {
-        type = lib.types.nullOr lib.types.ints.positive;
-        default = null;
-        example = 6;
-        description = "Optional per-derivation --cores limit passed to `nix build`.";
-      };
-
-      pushJobs = lib.mkOption {
-        type = lib.types.ints.positive;
-        default = 4;
-        description = "Maximum parallel upload jobs (-j) passed to `attic push`.";
-      };
-
-      extraBuildArgs = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [
-          "--refresh"
-          "--max-jobs"
-          "2"
-          "--option"
-          "max-substitution-jobs"
-          "4"
-        ];
-        description = "Extra flags passed to `nix build` for each pre-build target.";
-      };
-
-      autoUpdate = {
         enable = lib.mkOption {
           type = lib.types.bool;
-          default = cfg.prebuild.autoUpdate.sshKeyFile != null;
-          defaultText = lib.literalExpression "config.attic.prebuild.autoUpdate.sshKeyFile != null";
-          description = "Run `nix flake update` before pre-building and push the updated flake.lock only if all targets build and push cleanly.";
+          default = cfg.prebuild.tokenFile != null && cfg.prebuild.targets != [];
+          defaultText = lib.literalExpression "config.attic.prebuild.tokenFile != null && config.attic.prebuild.targets != []";
+          description = "Whether to run a scheduled pre-build job that builds flake targets and pushes them to Attic (defaults to true when both tokenFile and targets are set).";
         };
 
-        repo = lib.mkOption {
+        flake = lib.mkOption {
           type = lib.types.str;
-          default = "git@github.com:toasterw/nix-config.git";
-          description = "Git SSH URL of the flake repository to update and push.";
+          default = "github:toasterw/nix-config";
+          description = "Flake URI to build pre-build targets from.";
         };
 
-        branch = lib.mkOption {
+        targets = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          example = [
+            "nixosConfigurations.nixos.config.system.build.toplevel"
+            "nixosConfigurations.asahi.config.system.build.toplevel"
+          ];
+          description = "Flake output attributes to build and push to Attic.";
+        };
+
+        cache = lib.mkOption {
           type = lib.types.str;
-          default = "main";
-          description = "Git branch to update and push flake.lock changes to.";
+          default = "homelab";
+          description = "Attic cache name to push pre-built closures into.";
         };
 
-        sshKeyFile = lib.mkOption {
+        endpoint = lib.mkOption {
+          type = lib.types.str;
+          default = "http://${atticCfg.settings.listen}";
+          defaultText = lib.literalExpression ''"http://''${config.services.atticd.settings.listen}"'';
+          description = "Attic server URL used by the pre-build job.";
+        };
+
+        tokenFile = lib.mkOption {
           type = lib.types.nullOr lib.types.externalPath;
           default = null;
-          description = "Path to an SSH private deploy key with write access to the repository (sops-nix compatible).";
+          description = "Path to a file containing the raw Attic push token (sops-nix compatible).";
         };
 
-        authorName = lib.mkOption {
+        dates = lib.mkOption {
           type = lib.types.str;
-          default = "builder";
-          description = "Git author/committer name for automated flake.lock commits.";
+          default = "04:00";
+          description = "systemd.time OnCalendar schedule for the pre-build timer.";
         };
 
-        authorEmail = lib.mkOption {
-          type = lib.types.str;
-          default = "attic@toaster.nz";
-          description = "Git author/committer email for automated flake.lock commits.";
+        emulateAarch64 = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Enable aarch64-linux binfmt emulation so x86_64 hosts can pre-build ARM targets.";
         };
 
-        commitMessage = lib.mkOption {
-          type = lib.types.str;
-          default = "update lockfile";
-          description = "Commit message for automated flake.lock updates.";
+        cores = lib.mkOption {
+          type = lib.types.nullOr lib.types.ints.positive;
+          default = null;
+          example = 6;
+          description = "Optional per-derivation --cores limit passed to `nix build`.";
         };
-      };
+
+        pushJobs = lib.mkOption {
+          type = lib.types.ints.positive;
+          default = 4;
+          description = "Maximum parallel upload jobs (-j) passed to `attic push`.";
+        };
+
+        extraBuildArgs = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [
+            "--refresh"
+            "--max-jobs"
+            "2"
+            "--option"
+            "max-substitution-jobs"
+            "4"
+          ];
+          description = "Extra flags passed to `nix build` for each pre-build target.";
+        };
+
+        autoUpdate = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = cfg.prebuild.autoUpdate.sshKeyFile != null;
+            defaultText = lib.literalExpression "config.attic.prebuild.autoUpdate.sshKeyFile != null";
+            description = "Run `nix flake update` before pre-building and push the updated flake.lock only if all targets build and push cleanly.";
+          };
+
+          repo = lib.mkOption {
+            type = lib.types.str;
+            default = "git@github.com:toasterw/nix-config.git";
+            description = "Git SSH URL of the flake repository to update and push.";
+          };
+
+          branch = lib.mkOption {
+            type = lib.types.str;
+            default = "main";
+            description = "Git branch to update and push flake.lock changes to.";
+          };
+
+          sshKeyFile = lib.mkOption {
+            type = lib.types.nullOr lib.types.externalPath;
+            default = null;
+            description = "Path to an SSH private deploy key with write access to the repository (sops-nix compatible).";
+          };
+
+          authorName = lib.mkOption {
+            type = lib.types.str;
+            default = "builder";
+            description = "Git author/committer name for automated flake.lock commits.";
+          };
+
+          authorEmail = lib.mkOption {
+            type = lib.types.str;
+            default = "attic@toaster.nz";
+            description = "Git author/committer email for automated flake.lock commits.";
+          };
+
+          commitMessage = lib.mkOption {
+            type = lib.types.str;
+            default = "update lockfile";
+            description = "Commit message for automated flake.lock updates.";
+          };
+        };
       };
     };
 

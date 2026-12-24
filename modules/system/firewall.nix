@@ -131,12 +131,14 @@
         lib.concatStringsSep "\n" renderedRules
       );
 
-      systemd.services = lib.mapAttrs (_: extraAllow: {
-        serviceConfig = {
-          IPAddressDeny = cfg.isolation.deny;
-          IPAddressAllow = lib.unique (cfg.isolation.defaultAllow ++ extraAllow);
-        };
-      }) cfg.isolatedServices;
+      systemd.services =
+        lib.mapAttrs (_: extraAllow: {
+          serviceConfig = {
+            IPAddressDeny = cfg.isolation.deny;
+            IPAddressAllow = lib.unique (cfg.isolation.defaultAllow ++ extraAllow);
+          };
+        })
+        cfg.isolatedServices;
     };
   };
 }

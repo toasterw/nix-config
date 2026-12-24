@@ -286,12 +286,12 @@
             {
               printf 'APP_KEY=%s\n' "$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.appKeyFile)})"
               ${lib.optionalString (!cfg.database.createLocally && cfg.database.passwordFile != null) ''
-                printf 'DB_PASSWORD=%s\n' "$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.database.passwordFile)})"
-              ''}
+              printf 'DB_PASSWORD=%s\n' "$(tr -d '\r\n' < ${lib.escapeShellArg (toString cfg.database.passwordFile)})"
+            ''}
               ${lib.optionalString (cfg.extraEnvironmentFile != null) ''
-                cat ${lib.escapeShellArg (toString cfg.extraEnvironmentFile)}
-                printf '\n'
-              ''}
+              cat ${lib.escapeShellArg (toString cfg.extraEnvironmentFile)}
+              printf '\n'
+            ''}
             } > ${secretsEnv}
           '';
         };
