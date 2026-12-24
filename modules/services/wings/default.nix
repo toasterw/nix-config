@@ -22,18 +22,9 @@ in {
       if declarative
       then renderedConfig
       else cfg.configFile;
-    effectiveSettings =
-      if declarative
-      then
-        lib.recursiveUpdate
-        (lib.optionalAttrs usePodman {
-          docker.socket = "/run/podman/podman.sock";
-        })
-        cfg.settings
-      else {};
     secretsReplacement =
       utils.genJqSecretsReplacement {loadCredential = true;}
-      effectiveSettings
+      (cfg.settings or {})
       renderedJson;
 
     netCfg =
@@ -141,6 +132,9 @@ in {
 
         systemd.services.wings = {
           description = "Pterodactyl Wings daemon";
+          environment = lib.mkIf usePodman {
+            DOCKER_HOST = "unix:///run/podman/podman.sock";
+          };
           after =
             [
               (if usePodman then "podman.socket" else "docker.service")
