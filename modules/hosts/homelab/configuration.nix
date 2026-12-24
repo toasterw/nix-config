@@ -115,8 +115,19 @@
 
     networking.nat.externalInterface = vars.lanInterface;
 
-    users.groups.media.gid = 2000;
-    users.users.admin.extraGroups = ["media"];
+    users = {
+      mutableUsers = false;
+      groups.media.gid = 2000;
+      users = {
+        root.hashedPassword = "!";
+        admin = {
+          hashedPassword = "!";
+          extraGroups = ["media"];
+        };
+      };
+    };
+
+    security.sudo.wheelNeedsPassword = false;
 
     zfs = {
       hostId = "76aea408";
