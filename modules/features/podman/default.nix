@@ -137,7 +137,10 @@
 
       # Avoid port 53 collisions with host DNS servers (e.g. Pi-hole FTL listening on *:53).
       # Netavark DNATs container port-53 queries to dns_bind_port before the input chain.
-      virtualisation.containers.containersConf.settings.network.dns_bind_port = lib.mkDefault 1153;
+      virtualisation.containers = {
+        containersConf.settings.network.dns_bind_port = lib.mkDefault 1153;
+        registries.settings.unqualified-search-registries = lib.mkDefault ["docker.io"];
+      };
 
       networking.firewall = lib.mkMerge [
         (lib.mkIf config.virtualisation.podman.dns.openFirewall {

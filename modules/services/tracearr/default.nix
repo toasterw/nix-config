@@ -68,13 +68,13 @@ in {
 
       timescaleImage = lib.mkOption {
         type = lib.types.str;
-        default = "timescale/timescaledb-ha:pg18.4-ts2.29.1";
+        default = "docker.io/timescale/timescaledb-ha:pg18.4-ts2.29.1";
         description = "TimescaleDB HA container image.";
       };
 
       redisImage = lib.mkOption {
         type = lib.types.str;
-        default = "redis:8.12.2-alpine";
+        default = "docker.io/library/redis:8.12.2-alpine";
         description = "Redis container image.";
       };
     };

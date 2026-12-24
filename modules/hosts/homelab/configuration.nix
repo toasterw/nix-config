@@ -26,6 +26,11 @@
       "video=1024x768@60"
     ];
 
+    # Enable advise-mode shmem THP (used by JVM game servers with -XX:+UseTransparentHugePages).
+    systemd.tmpfiles.rules = [
+      "w /sys/kernel/mm/transparent_hugepage/shmem_enabled - - - - advise"
+    ];
+
     # Avoid nightly full-store hardlink scans on ZFS (nvme/nix already has ZFS compression).
     nix.optimise.automatic = lib.mkForce false;
 
