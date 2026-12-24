@@ -28,6 +28,7 @@ in {
         // {
           trusted-users = [
             "root"
+            "@wheel"
           ];
         };
     };
