@@ -172,11 +172,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797940103,
-        "narHash": "sha256-c6rUd/VLAK5010SDaRphRg/yg08FX20KrrThSJZ6sGw=",
+        "lastModified": 1798050733,
+        "narHash": "sha256-+5bXeIPxSmlUlhkvOPPrvcq9PV9OBRJeihsgVLAm8/E=",
         "owner": "kopuz-org",
         "repo": "kopuz",
-        "rev": "9f5d3f0bea4735d50aa26ce34e2f5650ec9c4828",
+        "rev": "26cfcb79782611253d488aafed13d1279d572aa3",
         "type": "github"
       },
       "original": {
@@ -347,11 +347,11 @@
     "nvidia-vaapi-driver-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796913033,
-        "narHash": "sha256-UBrQMVqATt/T/gNuPcZN/Z6ftFHIV/WmlQ8Ug43TAo0=",
+        "lastModified": 1798057082,
+        "narHash": "sha256-S9UjD5VDXRwmKkzyX5BMX61S+rQ3NndaiyHKKfTSM8Y=",
         "owner": "elFarto",
         "repo": "nvidia-vaapi-driver",
-        "rev": "c599fb8790d0bdaadf4f695bd52be6ce61962af9",
+        "rev": "c6c4959c51d8840e975ab24d0dd7730f5598e94b",
         "type": "github"
       },
       "original": {
@@ -435,11 +435,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797928851,
-        "narHash": "sha256-pXkQXqGyuZ4H110nYi+pavdaaCNVsfbCxShLK3Ay378=",
+        "lastModified": 1798014919,
+        "narHash": "sha256-4m/NAlL71jUFV8QtEXgkGdoc/516M5gFCFRbtz29cYs=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "89ad41d86bb5421d52198948dcbaf30279c071cc",
+        "rev": "cbb147b0c1ba528cf4cf888be59d4b236ed0c59f",
         "type": "github"
       },
       "original": {
