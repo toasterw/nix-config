@@ -22,9 +22,18 @@ in {
       if declarative
       then renderedConfig
       else cfg.configFile;
+    effectiveSettings =
+      if declarative
+      then
+        lib.recursiveUpdate
+        (lib.optionalAttrs usePodman {
+          docker.socket = "/run/podman/podman.sock";
+        })
+        cfg.settings
+      else {};
     secretsReplacement =
       utils.genJqSecretsReplacement {loadCredential = true;}
-      (cfg.settings or {})
+      effectiveSettings
       renderedJson;
 
     netCfg =
