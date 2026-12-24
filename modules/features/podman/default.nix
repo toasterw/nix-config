@@ -44,6 +44,11 @@
       ) (lib.unique cfg.blockedLanSubnets6)
     );
 
+    containerIntraBridge =
+      map (
+        iface: "iifname \"${iface}\" oifname \"${iface}\" accept"
+      ) (lib.unique cfg.containerInterfaces);
+
     containerAllowWan =
       lib.optional (cfg.containerInterfaces != [])
       "iifname ${containerIfaceExpr} oifname ${extIface} accept";
@@ -51,6 +56,7 @@
     renderedForwardRules =
       trustedRules4
       ++ trustedRules6
+      ++ containerIntraBridge
       ++ containerBlockRules4
       ++ containerBlockRules6
       ++ containerAllowWan;
