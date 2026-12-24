@@ -102,6 +102,11 @@
       url = "github:fosrl/badger/v1.2.0";
       flake = false;
     };
+
+    fronius-modbus-src = {
+      url = "github:callifo/fronius_modbus";
+      flake = false;
+    };
   };
 
   outputs = inputs:

@@ -123,6 +123,22 @@
         "type": "github"
       }
     },
+    "fronius-modbus-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797975845,
+        "narHash": "sha256-JYX4PJz0tOsM326gcNXWWciqumYQbdEX08rFidHRFzs=",
+        "owner": "callifo",
+        "repo": "fronius_modbus",
+        "rev": "c582303e3c6ed5a73f0d7b9327dfbe13d9de6a4c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "callifo",
+        "repo": "fronius_modbus",
+        "type": "github"
+      }
+    },
     "helium": {
       "inputs": {
         "flake-utils": "flake-utils",
@@ -409,6 +425,7 @@
         "discord-phoenix": "discord-phoenix",
         "flake-compat": "flake-compat",
         "flake-parts": "flake-parts",
+        "fronius-modbus-src": "fronius-modbus-src",
         "helium": "helium",
         "import-tree": "import-tree",
         "kopuz": "kopuz",

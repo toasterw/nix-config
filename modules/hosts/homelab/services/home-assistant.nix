@@ -1,12 +1,30 @@
-{
+{inputs, ...}: {
   flake.modules.nixos."hosts/homelab" = {
     config,
     lib,
+    pkgs,
     ...
   }: let
     configDir = config.services.home-assistant.configDir;
+    froniusModbus = pkgs.buildHomeAssistantComponent {
+      owner = "callifo";
+      domain = "fronius_modbus";
+      version = "1.5.0b2";
+      src = inputs.fronius-modbus-src;
+      dependencies = with pkgs.python314Packages; [
+        modbus-connection
+        tmodbus
+      ];
+    };
   in {
     services.home-assistant = {
+      customComponents = [
+        froniusModbus
+      ];
+      extraPackages = ps: with ps; [
+        modbus-connection
+        tmodbus
+      ];
       extraComponents = [
         "default_config"
         "analytics"
