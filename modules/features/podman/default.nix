@@ -1,0 +1,144 @@
+{
+  flake.modules.nixos.podman = {
+    lib,
+    config,
+    ...
+  }: let
+    cfg = config.podman;
+    hasForwardRules =
+      cfg.externalInterface != null
+      && (
+        cfg.trustedForwardInterfaces != []
+        || cfg.trustedForwardInterfaces6 != []
+        || cfg.containerInterfaces != []
+      );
+
+    formatIfaces = ifaces: let
+      uniqueIfaces = lib.unique ifaces;
+    in
+      if builtins.length uniqueIfaces == 1
+      then "\"${builtins.head uniqueIfaces}\""
+      else "{ ${lib.concatMapStringsSep ", " (i: "\"${i}\"") uniqueIfaces} }";
+
+    extIface = "\"${cfg.externalInterface}\"";
+
+    trustedRules4 =
+      lib.optional (cfg.trustedForwardInterfaces != [])
+      "iifname ${formatIfaces cfg.trustedForwardInterfaces} oifname ${extIface} meta nfproto ipv4 accept";
+
+    trustedRules6 =
+      lib.optional (cfg.trustedForwardInterfaces6 != [])
+      "iifname ${formatIfaces cfg.trustedForwardInterfaces6} oifname ${extIface} meta nfproto ipv6 accept";
+
+    containerIfaceExpr = formatIfaces cfg.containerInterfaces;
+
+    containerBlockRules4 = lib.optionals (cfg.containerInterfaces != []) (
+      map (
+        subnet: "iifname ${containerIfaceExpr} oifname ${extIface} ip daddr ${subnet} drop"
+      ) (lib.unique cfg.blockedLanSubnets)
+    );
+
+    containerBlockRules6 = lib.optionals (cfg.containerInterfaces != []) (
+      map (
+        subnet: "iifname ${containerIfaceExpr} oifname ${extIface} ip6 daddr ${subnet} drop"
+      ) (lib.unique cfg.blockedLanSubnets6)
+    );
+
+    containerAllowWan =
+      lib.optional (cfg.containerInterfaces != [])
+      "iifname ${containerIfaceExpr} oifname ${extIface} accept";
+
+    renderedForwardRules =
+      trustedRules4
+      ++ trustedRules6
+      ++ containerBlockRules4
+      ++ containerBlockRules6
+      ++ containerAllowWan;
+  in {
+    key = "flake.modules.nixos.podman";
+
+    options = {
+      podman = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Whether to enable Podman with Docker CLI and socket compatibility.";
+        };
+
+        addUserToGroup = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether to add admin users (users.users.<name>.isAdmin) to the podman group.";
+        };
+
+        externalInterface = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Host uplink interface used to scope forwarding and block container LAN egress in nftables.";
+        };
+
+        containerInterfaces = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          description = "Container bridge interface patterns allowed to egress to WAN via externalInterface after LAN-block rules (podman* is always included when enabled).";
+        };
+
+        blockedLanSubnets = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          description = "IPv4 CIDRs blocked from new container egress out externalInterface.";
+        };
+
+        blockedLanSubnets6 = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          description = "IPv6 CIDRs blocked from new container egress out externalInterface.";
+        };
+
+        trustedForwardInterfaces = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          description = "Non-container interfaces allowed to forward IPv4 traffic out externalInterface.";
+        };
+
+        trustedForwardInterfaces6 = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          description = "Non-container interfaces allowed to forward IPv6 traffic out externalInterface.";
+        };
+      };
+
+      users.users = lib.mkOption {
+        type = lib.types.attrsOf (
+          lib.types.submodule (userArgs: {
+            config.extraGroups = lib.mkIf (cfg.enable && cfg.addUserToGroup && (userArgs.config.isAdmin or false)) ["podman"];
+          })
+        );
+      };
+    };
+
+    config = lib.mkIf cfg.enable {
+      podman.containerInterfaces = ["podman*"];
+
+      assertions = [
+        {
+          assertion = hasForwardRules -> config.networking.nftables.enable;
+          message = "podman forwarding rules require networking.nftables.enable = true.";
+        }
+      ];
+
+      virtualisation.podman = {
+        enable = true;
+        dockerCompat = true;
+        dockerSocket.enable = true;
+        autoPrune.enable = lib.mkDefault true;
+        defaultNetwork.settings.dns_enabled = lib.mkDefault true;
+      };
+
+      networking.firewall = lib.mkIf hasForwardRules {
+        filterForward = true;
+        extraForwardRules = lib.concatStringsSep "\n" renderedForwardRules;
+      };
+    };
+  };
+}

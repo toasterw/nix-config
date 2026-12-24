@@ -3,7 +3,7 @@
   moduleWithSystem,
   ...
 }: let
-  dockerModule = config.flake.modules.nixos.docker;
+  podmanModule = config.flake.modules.nixos.podman;
 in {
   flake.modules.nixos.wings = moduleWithSystem ({inputs', ...}: {
     lib,
@@ -13,6 +13,7 @@ in {
     ...
   }: let
     cfg = config.wings;
+    usePodman = cfg.runtime == "podman";
     format = pkgs.formats.yaml {};
     declarative = cfg.settings != null;
     renderedConfig = "/run/wings/config.yml";
@@ -25,11 +26,22 @@ in {
       utils.genJqSecretsReplacement {loadCredential = true;}
       (cfg.settings or {})
       renderedJson;
+
+    netCfg =
+      if declarative
+      then (cfg.settings.docker.network or {})
+      else {};
+    netName = netCfg.name or "pterodactyl_nw";
+    netIface = "pterodactyl0";
+    v4Subnet = netCfg.interfaces.v4.subnet or "172.18.0.0/16";
+    v4Gateway = netCfg.interfaces.v4.gateway or "172.18.0.1";
+    v6Subnet = netCfg.interfaces.v6.subnet or "fdba:17c8:6c94::/64";
+    v6Gateway = netCfg.interfaces.v6.gateway or "fdba:17c8:6c94::1011";
   in {
     key = "flake.modules.nixos.wings";
 
     imports = [
-      dockerModule
+      podmanModule
     ];
 
     options.wings = {
@@ -38,6 +50,12 @@ in {
         default = cfg.settings != null;
         defaultText = lib.literalExpression "config.wings.settings != null";
         description = "Whether to enable Pterodactyl Wings (defaults to true when wings.settings is configured).";
+      };
+
+      runtime = lib.mkOption {
+        type = lib.types.enum ["podman" "docker"];
+        default = "podman";
+        description = "Container runtime backing Wings (defaults to podman via podman.socket; set to docker as a rollback escape hatch).";
       };
 
       settings = lib.mkOption {
@@ -90,14 +108,19 @@ in {
 
     config = lib.mkMerge [
       {
-        docker = {
-          enable = lib.mkDefault cfg.enable;
+        podman = {
+          enable = lib.mkDefault (cfg.enable && usePodman);
           addUserToGroup = lib.mkDefault false;
         };
       }
       (lib.mkIf cfg.enable {
-        # Override docker module's mkDefault false (1000) while remaining host-overridable.
-        virtualisation.docker.enableOnBoot = lib.mkOverride 900 true;
+        podman.containerInterfaces = lib.optional usePodman netIface;
+        virtualisation.podman.dns.interfaces = lib.optional usePodman netIface;
+
+        virtualisation.docker = lib.mkIf (!usePodman) {
+          enable = true;
+          enableOnBoot = lib.mkOverride 900 true;
+        };
 
         environment.systemPackages = [
           inputs'.wings.packages.default
@@ -109,24 +132,41 @@ in {
 
         systemd.services.wings = {
           description = "Pterodactyl Wings daemon";
-          after = [
-            "docker.service"
-            "network-online.target"
-          ];
+          after =
+            [
+              (if usePodman then "podman.socket" else "docker.service")
+              "network-online.target"
+            ];
           wants = ["network-online.target"];
-          partOf = ["docker.service"];
-          requires = ["docker.service"];
+          partOf = lib.optional (!usePodman) "docker.service";
+          requires = [(if usePodman then "podman.socket" else "docker.service")];
           startLimitIntervalSec = 180;
           startLimitBurst = 30;
           unitConfig = lib.mkIf (!declarative) {
             ConditionPathExists = cfg.configFile;
           };
-          preStart = lib.mkIf declarative ''
-            umask 0077
-            ${secretsReplacement.script}
-            ${lib.getExe pkgs.yq-go} -P '${renderedJson}' > '${renderedConfig}'
-            rm -f '${renderedJson}'
-          '';
+          # Pre-create pterodactyl_nw under Podman so Wings skips its Docker-only
+          # bridge options ("encryption", "com.docker.network.bridge.*") on startup.
+          preStart =
+            lib.optionalString usePodman ''
+              if ! ${lib.getExe config.virtualisation.podman.package} network exists ${lib.escapeShellArg netName}; then
+                ${lib.getExe config.virtualisation.podman.package} network create \
+                  --driver bridge \
+                  --interface-name ${lib.escapeShellArg netIface} \
+                  --subnet ${lib.escapeShellArg v4Subnet} \
+                  --gateway ${lib.escapeShellArg v4Gateway} \
+                  --ipv6 \
+                  --subnet ${lib.escapeShellArg v6Subnet} \
+                  --gateway ${lib.escapeShellArg v6Gateway} \
+                  ${lib.escapeShellArg netName}
+              fi
+            ''
+            + lib.optionalString declarative ''
+              umask 0077
+              ${secretsReplacement.script}
+              ${lib.getExe pkgs.yq-go} -P '${renderedJson}' > '${renderedConfig}'
+              rm -f '${renderedJson}'
+            '';
           serviceConfig = {
             User = "root";
             ConfigurationDirectory = "pterodactyl";

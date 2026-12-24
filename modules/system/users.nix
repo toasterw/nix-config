@@ -19,7 +19,7 @@
             options.isAdmin = lib.mkOption {
               type = lib.types.bool;
               default = false;
-              description = "Grant wheel and privileged feature groups (docker, libvirtd).";
+              description = "Grant wheel and privileged feature groups (podman, libvirtd).";
             };
 
             config.extraGroups = lib.mkIf config.isAdmin ["wheel"];

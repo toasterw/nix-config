@@ -59,34 +59,6 @@
 
     powerManagement.cpuFreqGovernor = "powersave";
 
-    sops = {
-      defaultSopsFile = ../../../secrets/nixos.yaml;
-      secrets."wings/token".restartUnits = ["wings.service"];
-    };
-
-    wings = {
-      enable = true;
-      openApiFirewall = true;
-      settings = {
-        debug = false;
-        uuid = "adc7cac7-2722-423b-ab10-99c98d73c710";
-        token_id = "tnigmkYx4xKzuC2U";
-        token._secret = config.sops.secrets."wings/token".path;
-        api = {
-          host = "0.0.0.0";
-          port = 8080;
-          ssl.enabled = false;
-          upload_limit = 100;
-        };
-        system = {
-          data = "/mnt/games/wings/data";
-          sftp.bind_port = 2022;
-        };
-        remote = "https://panel.toaster.nz";
-      };
-    };
-
-    networking.firewall.allowedTCPPorts = [25565];
-    networking.firewall.allowedUDPPorts = [24454];
+    sops.defaultSopsFile = ../../../secrets/nixos.yaml;
   };
 }

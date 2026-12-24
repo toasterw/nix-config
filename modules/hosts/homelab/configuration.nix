@@ -212,7 +212,7 @@
       trustInterface = false;
     };
 
-    docker = {
+    podman = {
       externalInterface = vars.lanInterface;
       blockedLanSubnets = [
         "10.0.0.0/8"

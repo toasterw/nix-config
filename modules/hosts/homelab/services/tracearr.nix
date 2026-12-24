@@ -5,7 +5,7 @@
     vars,
     ...
   }: {
-    sops.secrets."tracearr/env".restartUnits = ["docker-tracearr-db.service" "docker-tracearr.service"];
+    sops.secrets."tracearr/env".restartUnits = ["podman-tracearr-db.service" "podman-tracearr.service"];
 
     tracearr = {
       port = 3020;

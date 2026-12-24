@@ -1,15 +1,18 @@
-{
+{config, ...}: let
+  podmanModule = config.flake.modules.nixos.podman;
+in {
   flake.modules.nixos.tracearr = {
     lib,
-    pkgs,
     config,
     ...
   }: let
     cfg = config.tracearr;
     networkName = "tracearr-net";
-    networkUnit = "docker-network-${networkName}";
+    networkUnit = "podman-network-${networkName}";
   in {
     key = "flake.modules.nixos.tracearr";
+
+    imports = [podmanModule];
 
     options.tracearr = {
       enable = lib.mkOption {
@@ -77,11 +80,9 @@
     };
 
     config = lib.mkIf cfg.enable {
-      virtualisation = {
-        docker.enableOnBoot = true;
-        oci-containers = {
-          backend = lib.mkDefault "docker";
-          containers = {
+      virtualisation.oci-containers = {
+        backend = lib.mkDefault "podman";
+        containers = {
             tracearr-db = {
               image = cfg.timescaleImage;
               cmd = [
@@ -155,7 +156,6 @@
                 "--security-opt=no-new-privileges"
               ];
             };
-          };
         };
       };
 
@@ -170,30 +170,29 @@
 
       systemd.services = {
         ${networkUnit} = {
-          description = "Create Docker network ${networkName} for Tracearr";
-          after = ["docker.service"];
-          requires = ["docker.service"];
-          partOf = ["docker.service"];
+          description = "Create Podman network ${networkName} for Tracearr";
+          after = ["network-online.target"];
+          wants = ["network-online.target"];
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
           };
-          path = [pkgs.docker];
+          path = [config.virtualisation.podman.package];
           script = ''
-            docker network inspect ${lib.escapeShellArg networkName} >/dev/null 2>&1 \
-              || docker network create ${lib.escapeShellArg networkName}
+            podman network exists ${lib.escapeShellArg networkName} \
+              || podman network create ${lib.escapeShellArg networkName}
           '';
         };
 
-        docker-tracearr-db = {
+        podman-tracearr-db = {
           after = ["${networkUnit}.service"];
           requires = ["${networkUnit}.service"];
         };
-        docker-tracearr-redis = {
+        podman-tracearr-redis = {
           after = ["${networkUnit}.service"];
           requires = ["${networkUnit}.service"];
         };
-        docker-tracearr = {
+        podman-tracearr = {
           after = ["${networkUnit}.service"];
           requires = ["${networkUnit}.service"];
         };

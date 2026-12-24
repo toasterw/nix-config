@@ -21,7 +21,6 @@
         sops
         sunshine
         udiskie
-        wings
 
         btrfs
         nvidia
