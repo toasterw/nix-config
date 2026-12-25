@@ -28,12 +28,12 @@
 
     # Pin a static UID so ZFS dataset ownership stays stable across rebuilds/reinstalls.
     users.users.immich = {
-      uid = lib.mkDefault 988;
+      uid = lib.mkDefault 826;
       extraGroups = lib.optionals hwAccel ["render" "video"];
     };
 
     users.groups.immich = {
-      gid = lib.mkDefault 988;
+      gid = lib.mkDefault 826;
     };
 
     systemd.services.immich-server = {

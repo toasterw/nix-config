@@ -71,7 +71,7 @@
         ];
 
         # Pin a static numeric UID so nftables `meta skuid` guards validate in the Nix build sandbox.
-        users.users.traefik.uid = lib.mkDefault 987;
+        users.users.traefik.uid = lib.mkDefault 825;
 
         networking.firewall.extraInputRules = lib.mkIf hasScopedIfaces ''
           ${iifPrefix}tcp dport { 80, 443 } accept

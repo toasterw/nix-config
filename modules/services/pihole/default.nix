@@ -98,7 +98,7 @@ in {
       ];
 
       # Pin a static numeric UID so pihole-ftl-setup / pihole CLI work under nftables meta skuid rules.
-      users.users.${ftlUser}.uid = lib.mkDefault 986;
+      users.users.${ftlUser}.uid = lib.mkDefault 824;
 
       services.pihole-ftl = {
         enable = true;
