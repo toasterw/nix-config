@@ -19,14 +19,6 @@
       )
     );
 
-    programs.obs-studio.package = lib.mkIf config.programs.obs-studio.enable (
-      lib.mkDefault (
-        pkgs.obs-studio.override {
-          cudaSupport = true;
-        }
-      )
-    );
-
     hardware = {
       graphics = {
         enable = true;
