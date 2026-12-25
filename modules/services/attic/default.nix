@@ -22,6 +22,9 @@
         || lib.hasInfix "localhost" cfg.prebuild.endpoint
         || lib.hasInfix "[::1]" cfg.prebuild.endpoint
       );
+    githubKnownHosts = pkgs.writeText "github-known-hosts" ''
+      github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+    '';
   in {
     key = "flake.modules.nixos.attic";
 
@@ -42,9 +45,10 @@
         };
 
         flake = lib.mkOption {
-          type = lib.types.str;
-          default = "github:toasterw/nix-config";
-          description = "Flake URI to build pre-build targets from.";
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          example = "github:owner/nix-config";
+          description = "Flake URI to build pre-build targets from (required when autoUpdate.enable is false).";
         };
 
         targets = lib.mkOption {
@@ -123,8 +127,9 @@
           };
 
           repo = lib.mkOption {
-            type = lib.types.str;
-            default = "git@github.com:toasterw/nix-config.git";
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            example = "git@github.com:owner/nix-config.git";
             description = "Git SSH URL of the flake repository to update and push.";
           };
 
@@ -140,6 +145,25 @@
             description = "Path to an SSH private deploy key with write access to the repository (sops-nix compatible).";
           };
 
+          privateRepoSshKeyFile = lib.mkOption {
+            type = lib.types.nullOr lib.types.externalPath;
+            default = null;
+            description = "Optional SSH private deploy key (read-only) for a separate private flake input repository (e.g. nix-private).";
+          };
+
+          privateRepoHostAlias = lib.mkOption {
+            type = lib.types.str;
+            default = "github-private";
+            description = "SSH Host alias mapped to github.com using privateRepoSshKeyFile (so two GitHub deploy keys can coexist).";
+          };
+
+          privateRepo = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            example = "owner/nix-private";
+            description = "Optional GitHub owner/repo path rewritten via Git url.<alias>.insteadOf so nix flake update uses privateRepoSshKeyFile while keeping github.com URLs in flake.nix/flake.lock.";
+          };
+
           authorName = lib.mkOption {
             type = lib.types.str;
             default = "builder";
@@ -148,7 +172,7 @@
 
           authorEmail = lib.mkOption {
             type = lib.types.str;
-            default = "attic@toaster.nz";
+            default = "attic@localhost";
             description = "Git author/committer email for automated flake.lock commits.";
           };
 
@@ -219,6 +243,8 @@
 
       (lib.mkIf cfg.prebuild.enable (let
         autoUpdateCfg = cfg.prebuild.autoUpdate;
+        hasPrivateKey = autoUpdateCfg.privateRepoSshKeyFile != null;
+        needsSsh = autoUpdateCfg.enable || hasPrivateKey;
         buildArgs =
           cfg.prebuild.extraBuildArgs
           ++ lib.optionals (cfg.prebuild.cores != null) [
@@ -228,8 +254,12 @@
       in {
         assertions = [
           {
-            assertion = !autoUpdateCfg.enable || autoUpdateCfg.sshKeyFile != null;
-            message = "attic.prebuild.autoUpdate.enable requires attic.prebuild.autoUpdate.sshKeyFile to be set.";
+            assertion = !autoUpdateCfg.enable || (autoUpdateCfg.sshKeyFile != null && autoUpdateCfg.repo != null);
+            message = "attic.prebuild.autoUpdate.enable requires attic.prebuild.autoUpdate.sshKeyFile and attic.prebuild.autoUpdate.repo to be set.";
+          }
+          {
+            assertion = autoUpdateCfg.enable || cfg.prebuild.flake != null;
+            message = "attic.prebuild.flake must be set when attic.prebuild.autoUpdate.enable is false.";
           }
         ];
 
@@ -266,7 +296,7 @@
               pkgs.coreutils
               pkgs.git
             ]
-            ++ lib.optional autoUpdateCfg.enable pkgs.openssh;
+            ++ lib.optional needsSsh pkgs.openssh;
           environment = {
             HOME = "/run/attic-prebuild";
             XDG_CONFIG_HOME = "/run/attic-prebuild";
@@ -291,7 +321,9 @@
             LoadCredential =
               ["token:${toString cfg.prebuild.tokenFile}"]
               ++ lib.optional (autoUpdateCfg.enable && autoUpdateCfg.sshKeyFile != null)
-              "deploy-key:${toString autoUpdateCfg.sshKeyFile}";
+              "deploy-key:${toString autoUpdateCfg.sshKeyFile}"
+              ++ lib.optional hasPrivateKey
+              "private-deploy-key:${toString autoUpdateCfg.privateRepoSshKeyFile}";
             RuntimeDirectory = "attic-prebuild";
             RuntimeDirectoryMode = "0700";
             CacheDirectory = "attic-prebuild";
@@ -313,16 +345,39 @@
               ${lib.escapeShellArg cfg.prebuild.endpoint} "$token" \
               > /run/attic-prebuild/attic/config.toml
 
+            ${lib.optionalString needsSsh ''
+              ssh_config="/run/attic-prebuild/ssh_config"
+              {
+                ${lib.optionalString autoUpdateCfg.enable ''
+                printf 'Host github.com\n  HostName github.com\n  User git\n  IdentityFile %s/deploy-key\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  UserKnownHostsFile %s\n\n' \
+                  "$CREDENTIALS_DIRECTORY" ${lib.escapeShellArg (toString githubKnownHosts)}
+              ''}
+                ${lib.optionalString hasPrivateKey ''
+                printf 'Host %s\n  HostName github.com\n  User git\n  IdentityFile %s/private-deploy-key\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  UserKnownHostsFile %s\n\n' \
+                  ${lib.escapeShellArg autoUpdateCfg.privateRepoHostAlias} "$CREDENTIALS_DIRECTORY" ${lib.escapeShellArg (toString githubKnownHosts)}
+              ''}
+              } > "$ssh_config"
+              export GIT_SSH_COMMAND="ssh -F $ssh_config"
+              export NIX_SSHOPTS="-F $ssh_config"
+              ${lib.optionalString (hasPrivateKey && autoUpdateCfg.privateRepo != null) ''
+                printf '[url "ssh://git@%s/%s"]\n  insteadOf = ssh://git@github.com/%s\n  insteadOf = git@github.com:%s\n' \
+                  ${lib.escapeShellArg autoUpdateCfg.privateRepoHostAlias} \
+                  ${lib.escapeShellArg autoUpdateCfg.privateRepo} \
+                  ${lib.escapeShellArg autoUpdateCfg.privateRepo} \
+                  ${lib.escapeShellArg autoUpdateCfg.privateRepo} \
+                  > /run/attic-prebuild/.gitconfig
+              ''}
+            ''}
+
             ${
               if autoUpdateCfg.enable
               then ''
-                export GIT_SSH_COMMAND="ssh -i '$CREDENTIALS_DIRECTORY/deploy-key' -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/var/lib/attic-prebuild/known_hosts"
                 repo_dir="/var/lib/attic-prebuild/repo"
                 branch=${lib.escapeShellArg autoUpdateCfg.branch}
 
                 if [ ! -d "$repo_dir/.git" ]; then
                   rm -rf "$repo_dir"
-                  git clone --branch "$branch" --single-branch ${lib.escapeShellArg autoUpdateCfg.repo} "$repo_dir" || exit 1
+                  git clone --branch "$branch" --single-branch ${lib.escapeShellArg (autoUpdateCfg.repo or "")} "$repo_dir" || exit 1
                 fi
 
                 cd "$repo_dir" || exit 1
@@ -349,7 +404,7 @@
                 flake_ref="git+file://$repo_dir"
               ''
               else ''
-                flake_ref=${lib.escapeShellArg cfg.prebuild.flake}
+                flake_ref=${lib.escapeShellArg (cfg.prebuild.flake or "")}
               ''
             }
 

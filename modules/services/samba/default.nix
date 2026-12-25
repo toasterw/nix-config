@@ -41,7 +41,7 @@ in {
         "    <type>_adisk._tcp</type>"
         "    <port>9</port>"
         "    <txt-record>sys=waMa=0,adVF=0x100</txt-record>"
-        "    <txt-record>dk0=adVN=${tm.shareName},adVF=0x82</txt-record>"
+        "    <txt-record>dk0=adVN=${lib.escapeXML tm.shareName},adVF=0x82</txt-record>"
         "  </service>"
       ]
       ++ [
@@ -71,13 +71,7 @@ in {
       allowedInterfaces = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [];
-        description = "Optional input interfaces scoping Samba nftables subnetRules via iifname.";
-      };
-
-      workgroup = lib.mkOption {
-        type = lib.types.str;
-        default = "WORKGROUP";
-        description = "SMB workgroup name.";
+        description = "Optional input interfaces scoping Samba nftables subnetRules via iifname and Avahi allow-interfaces.";
       };
 
       shares = lib.mkOption {
@@ -114,7 +108,7 @@ in {
         users = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = ["timemachine"];
-          example = ["tmuser2" "macbook" "tmuser1"];
+          example = ["alice" "bob"];
           description = "Dedicated UNIX/Samba users owning per-user Time Machine subdirectories (<path>/%U).";
         };
 
@@ -158,7 +152,7 @@ in {
         settings = lib.mkMerge [
           {
             global = {
-              workgroup = cfg.workgroup;
+              workgroup = lib.mkDefault "WORKGROUP";
               "server string" = lib.mkDefault "%h";
               security = "user";
               "map to guest" = "never";
@@ -178,7 +172,11 @@ in {
               "vfs objects" = "fruit streams_xattr";
               "fruit:aapl" = "yes";
               "fruit:metadata" = "stream";
-              "fruit:model" = "MacSamba";
+              "fruit:model" = lib.mkDefault (
+                if tm.enable
+                then "TimeCapsule8,119"
+                else "MacSamba"
+              );
               "fruit:posix_rename" = "yes";
               "fruit:veto_appledouble" = "no";
               "fruit:nfs_aces" = "no";
@@ -228,10 +226,13 @@ in {
         enable = true;
         nssmdns4 = false;
         openFirewall = lib.mkForce false;
-        settings.publish = {
-          disable-publishing = false;
-          disable-user-service-publishing = true;
-          publish-addresses = true;
+        settings = {
+          server.allow-interfaces = lib.mkIf (cfg.allowedInterfaces != []) cfg.allowedInterfaces;
+          publish = {
+            disable-publishing = false;
+            disable-user-service-publishing = true;
+            publish-addresses = true;
+          };
         };
         extraServiceFiles.smb = avahiSmbServiceXml;
       };
@@ -244,7 +245,10 @@ in {
       };
 
       systemd.services.samba-smbd = {
-        unitConfig.RequiresMountsFor = lib.mkIf (requiredMounts != []) requiredMounts;
+        unitConfig = {
+          RequiresMountsFor = lib.mkIf (requiredMounts != []) requiredMounts;
+          ConditionPathIsMountPoint = lib.mkIf (tm.enable && lib.hasPrefix "/mnt/" tm.path) tm.path;
+        };
       };
     };
   };

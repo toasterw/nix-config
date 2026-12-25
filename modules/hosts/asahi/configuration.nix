@@ -1,9 +1,15 @@
 {
-  flake.modules.nixos."hosts/asahi" = {
+  flake.modules.nixos."hosts/asahi" = {config, ...}: {
     networking.hostName = "asahi";
     system.stateVersion = "26.11";
 
-    fex.binfmt.enable = false;
+    openssh = {
+      allowedInterfaces = [config.services.tailscale.interfaceName];
+      allowedSubnets = [
+        "100.64.0.0/10"
+        "fd7a:115c:a1e0::/48"
+      ];
+    };
 
     boot.kernelParams = [
       "apple_dcp.show_notch=1"

@@ -13,42 +13,42 @@ in {
     ...
   }: let
     cfg = config.wings;
-    usePodman = cfg.runtime == "podman";
     format = pkgs.formats.yaml {};
-    declarative = cfg.settings != null;
     renderedConfig = "/run/wings/config.yml";
     renderedJson = "/run/wings/config.json";
-    effectiveConfigFile =
-      if declarative
-      then renderedConfig
-      else cfg.configFile;
-    effectiveSettings =
-      if declarative
-      then
-        lib.recursiveUpdate
-        (lib.optionalAttrs usePodman {
-          docker.log_config = {
-            type = "journald";
-            config = {};
-          };
-        })
-        cfg.settings
-      else {};
+    effectiveSettings = lib.recursiveUpdate {
+      docker.log_config = {
+        type = "journald";
+        config = {};
+      };
+    } (cfg.settings or {});
     secretsReplacement =
       utils.genJqSecretsReplacement {loadCredential = true;}
       effectiveSettings
       renderedJson;
 
-    netCfg =
-      if declarative
-      then (cfg.settings.docker.network or {})
-      else {};
+    netCfg = (cfg.settings or {}).docker.network or {};
     netName = netCfg.name or "pterodactyl_nw";
     netIface = "pterodactyl0";
     v4Subnet = netCfg.interfaces.v4.subnet or "172.18.0.0/16";
     v4Gateway = netCfg.interfaces.v4.gateway or "172.18.0.1";
     v6Subnet = netCfg.interfaces.v6.subnet or "fdba:17c8:6c94::/64";
     v6Gateway = netCfg.interfaces.v6.gateway or "fdba:17c8:6c94::1011";
+
+    fwPorts = lib.unique (
+      lib.optional cfg.openApiFirewall cfg.apiPort
+      ++ lib.optional cfg.openSftpFirewall cfg.sftpPort
+    );
+    uniqueIfaces = lib.unique cfg.allowedInterfaces;
+    hasScopedIfaces = uniqueIfaces != [];
+    iifPrefix =
+      if builtins.length uniqueIfaces == 1
+      then ''iifname "${builtins.head uniqueIfaces}" ''
+      else "iifname { ${lib.concatMapStringsSep ", " (i: ''"${i}"'') uniqueIfaces} } ";
+    formatPorts = ports:
+      if builtins.length ports == 1
+      then toString (builtins.head ports)
+      else "{ ${lib.concatMapStringsSep ", " toString ports} }";
   in {
     key = "flake.modules.nixos.wings";
 
@@ -64,12 +64,6 @@ in {
         description = "Whether to enable Pterodactyl Wings (defaults to true when wings.settings is configured).";
       };
 
-      runtime = lib.mkOption {
-        type = lib.types.enum ["podman" "docker"];
-        default = "podman";
-        description = "Container runtime backing Wings (defaults to podman via podman.socket; set to docker as a rollback escape hatch).";
-      };
-
       settings = lib.mkOption {
         type = lib.types.nullOr format.type;
         default = null;
@@ -77,38 +71,25 @@ in {
           Declarative Pterodactyl Wings configuration (rendered to /run/wings/config.yml at service start).
           Any attribute value set to `{ _secret = "/path/to/secret"; }` is loaded at runtime via systemd
           LoadCredential and substituted without entering the Nix store.
-          When null, Wings reads `wings.configFile` instead.
         '';
-      };
-
-      configFile = lib.mkOption {
-        type = lib.types.str;
-        default = "/etc/pterodactyl/config.yml";
-        description = "Path to the Pterodactyl Wings YAML configuration file (used when `wings.settings` is null).";
       };
 
       apiPort = lib.mkOption {
         type = lib.types.port;
-        default =
-          if declarative
-          then cfg.settings.api.port or 8080
-          else 8080;
+        default = (cfg.settings or {}).api.port or 8080;
         description = "TCP port for the Wings HTTP API.";
       };
 
       sftpPort = lib.mkOption {
         type = lib.types.port;
-        default =
-          if declarative
-          then cfg.settings.system.sftp.bind_port or 2022
-          else 2022;
+        default = (cfg.settings or {}).system.sftp.bind_port or 2022;
         description = "TCP port for the Wings built-in SFTP server.";
       };
 
       openApiFirewall = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Open the Wings API port in the host firewall (keep false when proxying over TLS via Caddy).";
+        description = "Open the Wings API port in the host firewall (keep false when proxying over TLS via a reverse proxy).";
       };
 
       openSftpFirewall = lib.mkOption {
@@ -116,81 +97,81 @@ in {
         default = true;
         description = "Open the Wings built-in SFTP port in the host firewall.";
       };
+
+      allowedInterfaces = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [];
+        description = "Optional input interfaces scoping Wings firewall ports instead of opening them on every interface.";
+      };
     };
 
     config = lib.mkMerge [
       {
         podman = {
-          enable = lib.mkDefault (cfg.enable && usePodman);
+          enable = lib.mkDefault cfg.enable;
           addUserToGroup = lib.mkDefault false;
         };
       }
       (lib.mkIf cfg.enable {
-        podman.containerInterfaces = lib.optional usePodman netIface;
-        virtualisation.podman.dns.interfaces = lib.optional usePodman netIface;
+        assertions = [
+          {
+            assertion = cfg.settings != null;
+            message = "wings.settings must be set when wings is enabled.";
+          }
+          {
+            assertion = (hasScopedIfaces && fwPorts != []) -> config.networking.nftables.enable;
+            message = "wings.allowedInterfaces requires networking.nftables.enable = true.";
+          }
+        ];
 
-        virtualisation.docker = lib.mkIf (!usePodman) {
-          enable = true;
-          enableOnBoot = lib.mkOverride 900 true;
-        };
+        podman.containerInterfaces = [netIface];
+        virtualisation.podman.dns.interfaces = [netIface];
 
         environment.systemPackages = [
           inputs'.wings.packages.default
         ];
 
-        networking.firewall.allowedTCPPorts =
-          lib.optional cfg.openApiFirewall cfg.apiPort
-          ++ lib.optional cfg.openSftpFirewall cfg.sftpPort;
+        networking.firewall = lib.mkMerge [
+          (lib.mkIf (!hasScopedIfaces && fwPorts != []) {
+            allowedTCPPorts = fwPorts;
+          })
+          (lib.mkIf (hasScopedIfaces && fwPorts != []) {
+            extraInputRules = "${iifPrefix}tcp dport ${formatPorts fwPorts} accept";
+          })
+        ];
 
         systemd.services.wings = {
           description = "Pterodactyl Wings daemon";
-          environment = lib.mkIf usePodman {
+          environment = {
             DOCKER_HOST = "unix:///run/podman/podman.sock";
           };
           after = [
-            (
-              if usePodman
-              then "podman.socket"
-              else "docker.service"
-            )
+            "podman.socket"
             "network-online.target"
           ];
           wants = ["network-online.target"];
-          partOf = lib.optional (!usePodman) "docker.service";
-          requires = [
-            (
-              if usePodman
-              then "podman.socket"
-              else "docker.service"
-            )
-          ];
+          requires = ["podman.socket"];
           startLimitIntervalSec = 180;
           startLimitBurst = 30;
-          unitConfig = lib.mkIf (!declarative) {
-            ConditionPathExists = cfg.configFile;
-          };
           # Pre-create pterodactyl_nw under Podman so Wings skips its Docker-only
           # bridge options ("encryption", "com.docker.network.bridge.*") on startup.
-          preStart =
-            lib.optionalString usePodman ''
-              if ! ${lib.getExe config.virtualisation.podman.package} network exists ${lib.escapeShellArg netName}; then
-                ${lib.getExe config.virtualisation.podman.package} network create \
-                  --driver bridge \
-                  --interface-name ${lib.escapeShellArg netIface} \
-                  --subnet ${lib.escapeShellArg v4Subnet} \
-                  --gateway ${lib.escapeShellArg v4Gateway} \
-                  --ipv6 \
-                  --subnet ${lib.escapeShellArg v6Subnet} \
-                  --gateway ${lib.escapeShellArg v6Gateway} \
-                  ${lib.escapeShellArg netName}
-              fi
-            ''
-            + lib.optionalString declarative ''
-              umask 0077
-              ${secretsReplacement.script}
-              ${lib.getExe pkgs.yq-go} -P '${renderedJson}' > '${renderedConfig}'
-              rm -f '${renderedJson}'
-            '';
+          preStart = ''
+            if ! ${lib.getExe config.virtualisation.podman.package} network exists ${lib.escapeShellArg netName}; then
+              ${lib.getExe config.virtualisation.podman.package} network create \
+                --driver bridge \
+                --interface-name ${lib.escapeShellArg netIface} \
+                --subnet ${lib.escapeShellArg v4Subnet} \
+                --gateway ${lib.escapeShellArg v4Gateway} \
+                --ipv6 \
+                --subnet ${lib.escapeShellArg v6Subnet} \
+                --gateway ${lib.escapeShellArg v6Gateway} \
+                ${lib.escapeShellArg netName}
+            fi
+            umask 0077
+            ${secretsReplacement.script}
+            ${lib.getExe pkgs.yq-go} -P '${renderedJson}' > '${renderedConfig}'
+            rm -f '${renderedJson}'
+          '';
           serviceConfig = {
             User = "root";
             ConfigurationDirectory = "pterodactyl";
@@ -198,14 +179,15 @@ in {
             RuntimeDirectoryMode = "0700";
             WorkingDirectory = "/etc/pterodactyl";
             LimitNOFILE = 4096;
-            LoadCredential = lib.mkIf declarative secretsReplacement.credentials;
-            ExecStart = utils.escapeSystemdExecArgs (
-              ["${inputs'.wings.packages.default}/bin/wings"]
-              ++ lib.optionals (effectiveConfigFile != "/etc/pterodactyl/config.yml") [
-                "--config"
-                effectiveConfigFile
-              ]
-            );
+            ProtectHome = true;
+            ProtectKernelModules = true;
+            ProtectKernelTunables = true;
+            LoadCredential = secretsReplacement.credentials;
+            ExecStart = utils.escapeSystemdExecArgs [
+              "${inputs'.wings.packages.default}/bin/wings"
+              "--config"
+              renderedConfig
+            ];
             Restart = "on-failure";
             RestartSec = "5s";
           };

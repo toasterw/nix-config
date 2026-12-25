@@ -57,8 +57,16 @@
       ddc.enable = true;
     };
 
-    powerManagement.cpuFreqGovernor = "powersave";
+    openssh.allowedSubnets = [
+      "192.168.0.0/24"
+      "192.168.2.0/24"
+      "10.100.0.0/24"
+      "fd53:96e2:5169:1::/64"
+      "fd53:96e2:5169:3::/64"
+      "fd53:96e2:5169:100::/64"
+      "fe80::/10"
+    ];
 
-    sops.defaultSopsFile = ../../../secrets/nixos.yaml;
+    powerManagement.cpuFreqGovernor = "performance";
   };
 }

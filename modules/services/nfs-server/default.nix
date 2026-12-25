@@ -127,26 +127,32 @@ in {
 
         server = {
           enable = true;
-          createMountPoints = true;
+          createMountPoints = false;
           exports = lib.mkIf hasClients (
             lib.concatStringsSep "\n" ([pseudoRootLine] ++ exportLines) + "\n"
           );
         };
       };
 
-      # Bind-mount sources into the NFSv4 pseudo-root; `nofail` avoids blocking boot if the
-      # pool has not been initialized yet.
-      fileSystems =
-        lib.mapAttrs' (name: exp:
-          lib.nameValuePair "${cfg.exportRoot}/${name}" {
-            device = exp.source;
-            fsType = "none";
-            options = [
-              "bind"
-              "nofail"
-              "x-systemd.requires-mounts-for=${exp.source}"
-            ];
-          })
+      systemd.tmpfiles.rules = [
+        "d ${cfg.exportRoot} 0755 root root -"
+      ];
+
+      # Bind-mount sources into the NFSv4 pseudo-root only when each source is actually mounted,
+      # preventing empty rootfs directories from being exported if the storage pool fails to mount.
+      systemd.mounts =
+        lib.mapAttrsToList (name: exp: {
+          description = "NFSv4 bind mount for ${name}";
+          what = exp.source;
+          where = "${cfg.exportRoot}/${name}";
+          type = "none";
+          options = "bind";
+          wantedBy = ["local-fs.target"];
+          unitConfig = {
+            RequiresMountsFor = [exp.source];
+            ConditionPathIsMountPoint = exp.source;
+          };
+        })
         cfg.exports;
 
       firewall.subnetRules = lib.optional hasClients {
@@ -156,9 +162,10 @@ in {
       };
 
       systemd.services.nfs-server = {
-        unitConfig.RequiresMountsFor = lib.mkIf (cfg.exports != {}) (
-          map (name: "${cfg.exportRoot}/${name}") (lib.attrNames cfg.exports)
-        );
+        unitConfig = lib.mkIf (cfg.exports != {}) {
+          RequiresMountsFor = map (name: "${cfg.exportRoot}/${name}") (lib.attrNames cfg.exports);
+          ConditionPathIsMountPoint = map (exp: exp.source) (lib.attrValues cfg.exports);
+        };
       };
     };
   };

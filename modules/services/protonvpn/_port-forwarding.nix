@@ -162,13 +162,15 @@ in {
       timerConfig = {
         OnActiveSec = "5s";
         OnUnitInactiveSec = pf.interval;
+        AccuracySec = "1s";
         Unit = "protonvpn-port-forward.service";
       };
     };
 
-    # Repopulate the dynamic forwarded_ports set whenever nftables reloads vpn-killswitch.
-    systemd.services.nftables.serviceConfig.ExecReload = lib.mkAfter [
-      "-${reloadPortForward}"
-    ];
+    # Repopulate the dynamic forwarded_ports set whenever nftables starts/restarts or reloads vpn-killswitch.
+    systemd.services.nftables.serviceConfig = {
+      ExecStartPost = lib.mkAfter ["-${reloadPortForward}"];
+      ExecReload = lib.mkAfter ["-${reloadPortForward}"];
+    };
   };
 }

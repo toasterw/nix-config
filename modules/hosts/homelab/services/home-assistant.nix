@@ -10,7 +10,7 @@
       domain = "fronius_modbus";
       version = "1.5.0b2";
       src = inputs.fronius-modbus-src;
-      dependencies = with pkgs.python314Packages; [
+      dependencies = with pkgs.home-assistant.python3Packages; [
         modbus-connection
         tmodbus
       ];
@@ -20,27 +20,17 @@
       customComponents = [
         froniusModbus
       ];
-      extraPackages = ps:
-        with ps; [
-          modbus-connection
-          tmodbus
-        ];
       extraComponents = [
-        "default_config"
         "analytics"
         "apple_tv"
         "backup"
-        "esphome"
         "forecast_solar"
         "fronius"
         "go2rtc"
         "google_translate"
-        "isal"
-        "met"
         "mobile_app"
         "modbus"
         "playstation_network"
-        "radio_browser"
         "shopping_list"
         "sun"
         "template"

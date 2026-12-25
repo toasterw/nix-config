@@ -7,6 +7,8 @@ in {
     ...
   }: let
     cfg = config.pihole;
+    ftlUser = config.services.pihole-ftl.user;
+    piholeUid = config.users.users.${ftlUser}.uid;
     hasAllowedSubnets = cfg.allowedSubnets != [];
     rewriteLines = lib.concatLists (
       lib.mapAttrsToList (
@@ -15,6 +17,29 @@ in {
       )
       cfg.wildcardRewrites
     );
+
+    parseWebPort = portSpec:
+      lib.pipe portSpec [
+        (lib.splitString ":")
+        lib.last
+        (builtins.split "[[:alpha:]]+")
+        builtins.head
+        lib.toInt
+      ];
+
+    webPorts = lib.unique (
+      lib.optionals (config.services.pihole-web.enable && config.services.pihole-web.ports != "") (
+        map parseWebPort (lib.splitString "," config.services.pihole-web.ports)
+      )
+    );
+
+    formatSet = vals:
+      if builtins.length vals == 1
+      then toString (builtins.head vals)
+      else "{ ${lib.concatMapStringsSep ", " toString vals} }";
+
+    hasWebGuard = cfg.webAllowedUids != [] && webPorts != [];
+    allowedWebUids = lib.unique ([0] ++ lib.optional (piholeUid != null) piholeUid ++ cfg.webAllowedUids);
   in {
     key = "flake.modules.nixos.pihole";
 
@@ -40,29 +65,6 @@ in {
         description = "Optional input interfaces scoping Pi-hole DNS nftables subnetRules via iifname.";
       };
 
-      webHostName = lib.mkOption {
-        type = lib.types.str;
-        default = "pi.hole";
-        description = "Hostname for the Pi-hole web dashboard.";
-      };
-
-      webBindAddress = lib.mkOption {
-        type = lib.types.str;
-        default = "127.0.0.1:8053";
-        description = "Address:port for Pi-hole's built-in HTTP dashboard (intended for reverse proxying).";
-      };
-
-      upstreams = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [
-          "1.1.1.1"
-          "9.9.9.9"
-          "2606:4700:4700::1111"
-          "2620:fe::fe"
-        ];
-        description = "Upstream DNS servers (IPv4 and/or IPv6).";
-      };
-
       wildcardRewrites = lib.mkOption {
         type = lib.types.attrsOf (lib.types.either lib.types.str (lib.types.listOf lib.types.str));
         default = {};
@@ -76,32 +78,51 @@ in {
         description = "Disable Pi-hole web UI password (only use when proxied behind a LAN/VPN allowlist or SSO).";
       };
 
-      lists = lib.mkOption {
-        type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
-        default = [
-          {
-            url = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts";
-            description = "StevenBlack unified hosts (adware + malware)";
-          }
-        ];
-        description = "Blocklists/allowlists passed to services.pihole-ftl.lists.";
+      webAllowedUids = lib.mkOption {
+        type = lib.types.listOf lib.types.ints.unsigned;
+        default = [];
+        description = "Additional numeric UIDs (besides root and the Pi-hole user) permitted to connect to Pi-hole's local web UI over loopback via nftables meta skuid.";
       };
     };
 
     config = lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = hasWebGuard -> config.networking.nftables.enable;
+          message = "pihole.webAllowedUids requires networking.nftables.enable = true.";
+        }
+        {
+          assertion = hasWebGuard -> piholeUid != null;
+          message = "pihole.webAllowedUids requires a pinned static numeric UID on users.users.${ftlUser}.uid.";
+        }
+      ];
+
+      # Pin a static numeric UID so pihole-ftl-setup / pihole CLI work under nftables meta skuid rules.
+      users.users.${ftlUser}.uid = lib.mkDefault 986;
+
       services.pihole-ftl = {
         enable = true;
         openFirewallDNS = !hasAllowedSubnets;
         openFirewallDHCP = false;
         openFirewallWebserver = false;
-        lists = cfg.lists;
+        lists = lib.mkDefault [
+          {
+            url = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts";
+            description = "StevenBlack unified hosts (adware + malware)";
+          }
+        ];
         queryLogDeleter = {
           enable = lib.mkDefault true;
           age = lib.mkDefault 30;
         };
         settings = {
           dns = {
-            upstreams = cfg.upstreams;
+            upstreams = lib.mkDefault [
+              "1.1.1.1"
+              "9.9.9.9"
+              "2606:4700:4700::1111"
+              "2620:fe::fe"
+            ];
             listeningMode = lib.mkDefault "ALL";
             dnssec = lib.mkDefault true;
             domainNeeded = lib.mkDefault true;
@@ -117,8 +138,8 @@ in {
 
       services.pihole-web = {
         enable = true;
-        hostName = cfg.webHostName;
-        ports = [cfg.webBindAddress];
+        hostName = lib.mkDefault "pi.hole";
+        ports = lib.mkDefault ["127.0.0.1:8053"];
       };
 
       services.resolved.settings.Resolve.DNSStubListener = false;
@@ -132,6 +153,17 @@ in {
         subnets = cfg.allowedSubnets;
         tcpPorts = [53];
         udpPorts = [53];
+      };
+
+      networking.nftables.tables.pihole-web-guard = lib.mkIf hasWebGuard {
+        family = "inet";
+        content = ''
+          chain output {
+            type filter hook output priority filter; policy accept;
+            oifname "lo" ip daddr 127.0.0.1 tcp dport ${formatSet webPorts} ct state new meta skuid != ${formatSet allowedWebUids} reject with tcp reset
+            oifname "lo" ip6 daddr ::1 tcp dport ${formatSet webPorts} ct state new meta skuid != ${formatSet allowedWebUids} reject with tcp reset
+          }
+        '';
       };
     };
   };

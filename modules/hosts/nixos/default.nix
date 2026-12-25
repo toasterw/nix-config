@@ -18,7 +18,6 @@
         coolercontrol
         ly
         mangowm
-        sops
         sunshine
         udiskie
 

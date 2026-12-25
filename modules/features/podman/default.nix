@@ -46,9 +46,24 @@
       ) (lib.unique cfg.blockedLanSubnets6)
     );
 
-    containerIntraBridge = map (
-      iface: "iifname \"${iface}\" oifname \"${iface}\" accept"
-    ) (lib.unique cfg.containerInterfaces);
+    intraBridgePairs = lib.unique (
+      lib.concatMap (
+        iface:
+          if lib.hasSuffix "*" iface
+          then let
+            prefix = lib.removeSuffix "*" iface;
+          in
+            map (n: ''"${prefix}${toString n}" . "${prefix}${toString n}"'') (lib.range 0 15)
+          else [''"${iface}" . "${iface}"'']
+      )
+      cfg.containerInterfaces
+    );
+
+    containerIntraBridge =
+      lib.optional (intraBridgePairs != [])
+      "iifname . oifname { ${lib.concatStringsSep ", " intraBridgePairs} } accept";
+
+    dnsBindPort = config.virtualisation.containers.containersConf.settings.network.dns_bind_port or 1153;
 
     containerAllowWan =
       lib.optional (cfg.containerInterfaces != [])
@@ -138,8 +153,13 @@
         enable = true;
         dockerCompat = true;
         dockerSocket.enable = true;
-        autoPrune.enable = lib.mkDefault true;
+        # Disabled because `podman system prune -f` deletes unused custom networks (e.g. pterodactyl_nw)
+        # and stopped game containers; weekly image-only pruning is handled by podman-image-prune below.
+        autoPrune.enable = lib.mkDefault false;
         defaultNetwork.settings.dns_enabled = lib.mkDefault true;
+        # Upstream opens TCP/UDP 53 when true, which would expose host DNS (Pi-hole *:53) to containers;
+        # Netavark DNATs container port-53 queries to dns_bind_port before INPUT, so only dns_bind_port is needed.
+        dns.openFirewall = lib.mkDefault false;
       };
 
       # Avoid port 53 collisions with host DNS servers (e.g. Pi-hole FTL listening on *:53).
@@ -149,11 +169,31 @@
         registries.settings.unqualified-search-registries = lib.mkDefault ["docker.io"];
       };
 
+      systemd.services.podman-image-prune = {
+        description = "Prune unused Podman images";
+        restartIfChanged = false;
+        unitConfig.X-StopOnRemoval = false;
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${lib.getExe config.virtualisation.podman.package} image prune -f";
+        };
+      };
+
+      systemd.timers.podman-image-prune = {
+        description = "Weekly Podman image prune timer";
+        wantedBy = ["timers.target"];
+        timerConfig = {
+          OnCalendar = "weekly";
+          Persistent = true;
+          RandomizedDelaySec = "1h";
+        };
+      };
+
       networking.firewall = lib.mkMerge [
-        (lib.mkIf config.virtualisation.podman.dns.openFirewall {
+        (lib.mkIf (config.networking.firewall.backend != "firewalld" && config.virtualisation.podman.dns.interfaces != []) {
           interfaces = lib.genAttrs config.virtualisation.podman.dns.interfaces (_: {
-            allowedUDPPorts = [1153];
-            allowedTCPPorts = [1153];
+            allowedUDPPorts = [dnsBindPort];
+            allowedTCPPorts = [dnsBindPort];
           });
         })
         (lib.mkIf hasForwardRules {

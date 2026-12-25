@@ -23,13 +23,13 @@ in {
           "compress=zstd"
         ];
       };
-      "/mnt/Jellyfin" = {
-        device = "192.168.0.10:/mnt/NAS/Jellyfin";
+      "/mnt/media" = {
+        device = "192.168.2.10:/media";
         fsType = "nfs4";
         options = nfsOptions;
       };
-      "/mnt/NAS" = {
-        device = "192.168.0.10:/mnt/NAS/Storage";
+      "/mnt/storage" = {
+        device = "192.168.2.10:/storage";
         fsType = "nfs4";
         options = nfsOptions;
       };

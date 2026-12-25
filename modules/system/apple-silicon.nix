@@ -10,7 +10,6 @@
 
     hardware.asahi = {
       enable = true;
-      peripheralFirmwareDirectory = lib.mkDefault null;
       setupAsahiSound = lib.mkDefault true;
       avd = {
         codecs = lib.mkDefault ["all"];

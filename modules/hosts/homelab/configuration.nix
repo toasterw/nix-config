@@ -1,4 +1,6 @@
-{
+{inputs, ...}: let
+  private = import inputs.private;
+in {
   flake.modules.nixos."hosts/homelab" = {
     config,
     lib,
@@ -11,13 +13,70 @@
       fsType = "zfs";
       options = ["nofail"];
     };
+    nvmeDailySnapshot = {
+      hourly = 0;
+      daily = 3;
+      weekly = 0;
+      monthly = 0;
+      yearly = 0;
+      autosnap = true;
+      autoprune = true;
+    };
+    timeMachineUsers = private.timeMachineUsers or [];
     wgCfg = config.wireguard-server;
-    trustedInterfaces = [vars.lanInterface] ++ lib.optional wgCfg.enable wgCfg.interfaceName;
+    wgActive = wgCfg.enable && wgCfg.peers != [];
+    trustedInterfaces = [vars.lanInterface] ++ lib.optional wgActive wgCfg.interfaceName;
+    lanDeny = lib.partition (lib.hasInfix ":") (
+      config.firewall.isolation.deny ++ config.firewall.isolation.extraDeny
+    );
+    nfsClientOptions = [
+      "rw"
+      "sync"
+      "no_subtree_check"
+      "all_squash"
+      "anonuid=1000"
+      "anongid=2000"
+    ];
+
+    # Detect whether `admin:\n  hashed-password:` exists in secrets/homelab.yaml so
+    # sops-nix builds succeed before the break-glass key is added.
+    # To enable local-console break-glass login, run `sops secrets/homelab.yaml` and add:
+    #   admin:
+    #       hashed-password: "<output of mkpasswd -m yescrypt>"
+    sopsYamlLines = lib.splitString "\n" (builtins.readFile ../../../secrets/homelab.yaml);
+    hasAdminPasswordKey =
+      (lib.foldl' (
+          acc: line:
+            if acc.found
+            then acc
+            else if line == "admin:"
+            then {
+              inAdmin = true;
+              found = false;
+            }
+            else if acc.inAdmin && (lib.hasPrefix " " line || lib.hasPrefix "\t" line)
+            then {
+              inAdmin = true;
+              found = lib.hasPrefix "hashed-password:" (lib.trim line);
+            }
+            else {
+              inAdmin = false;
+              found = false;
+            }
+        ) {
+          inAdmin = false;
+          found = false;
+        }
+        sopsYamlLines).found;
+    useAdminPasswordFile = config.sops.secrets ? "admin/hashed-password";
   in {
     networking.hostName = "homelab";
     system.stateVersion = "26.11";
 
-    boot.tmp.useTmpfs = true;
+    boot.tmp = {
+      useTmpfs = true;
+      tmpfsSize = "25%";
+    };
 
     # - zfs_arc_max: caps ZFS ARC at 48 GiB (out of 125 GiB)
     # - video=1024x768@60: matches a supported DP-3 fallback mode so fb0 isn't cropped/zoomed
@@ -26,17 +85,25 @@
       "video=1024x768@60"
     ];
 
-    # Enable advise-mode shmem THP (used by JVM game servers with -XX:+UseTransparentHugePages).
+    # Enable advise-mode shmem THP (used by JVM game servers with -XX:+UseTransparentHugePages)
+    # and enforce setgid + POSIX default ACLs on media/storage so NFS all_squash writes inherit media rwx.
     systemd.tmpfiles.rules = [
       "w /sys/kernel/mm/transparent_hugepage/shmem_enabled - - - - advise"
+      "z ${vars.mediaDir} 2775 admin media -"
+      "a+ ${vars.mediaDir} - - - - d:g:media:rwx,g:media:rwx"
+      "z ${vars.storageDir} 2775 admin media -"
+      "a+ ${vars.storageDir} - - - - d:g:media:rwx,g:media:rwx"
     ];
 
-    # Avoid nightly full-store hardlink scans on ZFS (nvme/nix already has ZFS compression).
-    nix.optimise.automatic = lib.mkForce false;
+    nix = {
+      # Avoid nightly full-store hardlink scans on ZFS (nvme/nix already has ZFS compression).
+      optimise.automatic = false;
+      registry.nixpkgs.flake = inputs.nixpkgs-stable;
+    };
 
     services.postgresql.package = pkgs.postgresql_19;
 
-    systemd.network.netdevs."10-lan-vlan" = lib.mkIf (vars.lanVlanId != null) {
+    systemd.network.netdevs."10-lan-vlan" = {
       netdevConfig = {
         Kind = "vlan";
         Name = vars.lanInterface;
@@ -45,7 +112,7 @@
     };
 
     systemd.network.networks = {
-      "05-lan-physical" = lib.mkIf (vars.lanVlanId != null) {
+      "05-lan-physical" = {
         matchConfig.Name = vars.physicalInterface;
         vlan = [vars.lanInterface];
         networkConfig = {
@@ -58,7 +125,10 @@
 
       "10-lan" = {
         matchConfig.Name = vars.lanInterface;
-        address = ["${vars.homelabIpv4}/24"];
+        address = [
+          "${vars.homelabIpv4}/24"
+          "${vars.homelabIpv6}/64"
+        ];
         routes = [
           {
             Gateway = "192.168.2.1";
@@ -75,7 +145,7 @@
           IPv6PrivacyExtensions = false;
         };
         ipv6AcceptRAConfig = {
-          # Deterministic ::10 host ID in every advertised prefix (both ULA and ISP GUA).
+          # Deterministic ::10 host ID in every advertised prefix (including ISP WAN GUA).
           Token = "static:::10";
           # Never inherit the router's RA DNS (which points to Pi-hole on this host).
           UseDNS = false;
@@ -89,7 +159,7 @@
     };
 
     # Allow IPv6 link-local SSH, SMB, and mDNS strictly on the LAN VLAN interface
-    # so Docker/container veths cannot reach host services over fe80::/10.
+    # so container veths cannot reach host services over fe80::/10.
     firewall = {
       subnetRules = [
         {
@@ -99,26 +169,22 @@
           udpPorts = [5353];
         }
       ];
-      isolation = {
-        defaultAllow = [
-          "127.0.0.0/8"
-          "::1/128"
-          "${vars.homelabIpv4}/32"
-          "${vars.homelabIpv6}/128"
-        ];
-        deny = [
-          "10.0.0.0/8"
-          "172.16.0.0/12"
-          "192.168.0.0/16"
-          "169.254.0.0/16"
-          "fc00::/7"
-          "fe80::/10"
-          vars.guaPrefix
-        ];
-      };
+      isolation.extraAllow = [
+        "${vars.homelabIpv4}/32"
+        "${vars.homelabIpv6}/128"
+      ];
     };
 
     networking.nat.externalInterface = vars.lanInterface;
+
+    # Ensure ve-qbittorrent cannot forward to RFC1918/ULA/link-local LAN subnets before
+    # networking.nat's unconditional internal-interface forward accept rule runs.
+    networking.firewall.extraForwardRules = lib.mkBefore (
+      lib.concatStringsSep "\n" (
+        map (subnet: "iifname \"ve-qbittorrent\" ip daddr ${subnet} drop") lanDeny.wrong
+        ++ map (subnet: "iifname \"ve-qbittorrent\" ip6 daddr ${subnet} drop") lanDeny.right
+      )
+    );
 
     users = {
       mutableUsers = false;
@@ -126,7 +192,9 @@
       users = {
         root.hashedPassword = "!";
         admin = {
-          hashedPassword = "!";
+          uid = 1000;
+          hashedPassword = lib.mkIf (!useAdminPasswordFile) "!";
+          hashedPasswordFile = lib.mkIf useAdminPasswordFile config.sops.secrets."admin/hashed-password".path;
           extraGroups = ["media"];
         };
       };
@@ -139,43 +207,39 @@
       poolName = vars.pool;
     };
 
-    boot.zfs.requestEncryptionCredentials = ["${vars.pool}/immich"];
-
-    fileSystems = {
-      "/var/lib" = {
-        device = "nvme/lib";
-        fsType = "zfs";
-        neededForBoot = true;
-      };
-      "/var/cache" = {
-        device = "nvme/cache";
-        fsType = "zfs";
-      };
-      "/var/backup" = {
-        device = "nvme/backup";
-        fsType = "zfs";
-      };
-      "${vars.mediaDir}" = mkZfsMount "media";
-      "${vars.storageDir}" = mkZfsMount "storage";
-      "${vars.immichDir}" = mkZfsMount "immich";
-      "${vars.timeMachineDir}" = mkZfsMount "timemachine";
-      "${vars.timeMachineDir}/tmuser2" = mkZfsMount "timemachine/tmuser2";
-      "${vars.timeMachineDir}/macbook" = mkZfsMount "timemachine/macbook";
-      "${vars.timeMachineDir}/tmuser1" = mkZfsMount "timemachine/tmuser1";
-      "${vars.backupDir}" = mkZfsMount "backup";
-      "${vars.atticDir}" = mkZfsMount "attic";
-    };
+    fileSystems =
+      {
+        "/var/lib" = {
+          device = "nvme/lib";
+          fsType = "zfs";
+          neededForBoot = true;
+        };
+        "/var/cache" = {
+          device = "nvme/cache";
+          fsType = "zfs";
+        };
+        "/var/backup" = {
+          device = "nvme/backup";
+          fsType = "zfs";
+        };
+        "${vars.mediaDir}" = mkZfsMount "media";
+        "${vars.storageDir}" = mkZfsMount "storage";
+        "${vars.immichDir}" = mkZfsMount "immich";
+        "${vars.timeMachineDir}" = mkZfsMount "timemachine";
+        "${vars.backupDir}" = mkZfsMount "backup";
+        "${vars.atticDir}" = mkZfsMount "attic";
+      }
+      // lib.listToAttrs (
+        map (user: {
+          name = "${vars.timeMachineDir}/${user}";
+          value = mkZfsMount "timemachine/${user}";
+        })
+        timeMachineUsers
+      );
 
     services.sanoid.datasets = {
-      "nvme/lib" = {
-        hourly = 0;
-        daily = 3;
-        weekly = 0;
-        monthly = 0;
-        yearly = 0;
-        autosnap = true;
-        autoprune = true;
-      };
+      "nvme/lib" = nvmeDailySnapshot;
+      "nvme/backup" = nvmeDailySnapshot;
       "${vars.pool}/media".use_template = ["media"];
       "${vars.pool}/storage".use_template = ["standard"];
       "${vars.pool}/immich".use_template = ["standard"];
@@ -186,18 +250,24 @@
     };
 
     nfs-server = {
-      allowedInterfaces = trustedInterfaces;
+      allowedInterfaces = [vars.lanInterface];
       exports = {
         media = {
           source = vars.mediaDir;
           clients = [
-            {host = "192.168.0.100";}
+            {
+              host = "192.168.0.100";
+              options = nfsClientOptions;
+            }
           ];
         };
         storage = {
           source = vars.storageDir;
           clients = [
-            {host = "192.168.0.100";}
+            {
+              host = "192.168.0.100";
+              options = nfsClientOptions;
+            }
           ];
         };
       };
@@ -210,11 +280,7 @@
         enable = true;
         shareName = "timemachine";
         path = vars.timeMachineDir;
-        users = [
-          "tmuser2"
-          "macbook"
-          "tmuser1"
-        ];
+        users = timeMachineUsers;
         maxSize = "2T";
       };
     };
@@ -225,31 +291,24 @@
       address6 = vars.wgAddress6;
       listenPort = 51821;
       privateKeyFile = config.sops.secrets."wireguard-server/private-key".path;
-      trustInterface = false;
+      peers = private.wireguardPeers or [];
     };
 
     podman = {
       externalInterface = vars.lanInterface;
-      blockedLanSubnets = [
-        "10.0.0.0/8"
-        "172.16.0.0/12"
-        "192.168.0.0/16"
-        "169.254.0.0/16"
-      ];
-      blockedLanSubnets6 = [
-        "fc00::/7"
-        "fe80::/10"
-        vars.guaPrefix
-      ];
-      trustedForwardInterfaces =
-        ["ve-qbittorrent"]
-        ++ lib.optional wgCfg.enable wgCfg.interfaceName;
-      trustedForwardInterfaces6 = lib.optional (wgCfg.enable && wgCfg.address6 != null) wgCfg.interfaceName;
+      blockedLanSubnets = lanDeny.wrong;
+      blockedLanSubnets6 = lanDeny.right;
     };
 
     sops = {
       defaultSopsFile = ../../../secrets/homelab.yaml;
-      secrets."wireguard-server/private-key".restartUnits = ["systemd-networkd.service"];
+      secrets =
+        {
+          "wireguard-server/private-key".restartUnits = ["systemd-networkd.service"];
+        }
+        // lib.optionalAttrs hasAdminPasswordKey {
+          "admin/hashed-password".neededForUsers = true;
+        };
     };
   };
 }

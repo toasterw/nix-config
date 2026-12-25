@@ -1,13 +1,25 @@
 {
   flake.modules.nixos."hosts/homelab" = {
     config,
+    lib,
     vars,
     ...
-  }: {
+  }: let
+    wgCfg = config.wireguard-server;
+    localHosts = [
+      "cache.${vars.domain}"
+      "panel.${vars.domain}"
+      "node.${vars.domain}"
+    ];
+  in {
     sops.secrets = {
       "acme/env".restartUnits = ["traefik.service"];
       "pangolin/env".restartUnits = ["pangolin.service" "gerbil.service"];
     };
+
+    pangolin.allowedInterfaces =
+      [vars.lanInterface]
+      ++ lib.optional (wgCfg.enable && wgCfg.peers != []) wgCfg.interfaceName;
 
     services.pangolin = {
       baseDomain = vars.domain;
@@ -18,7 +30,7 @@
         domains.domain1.prefer_wildcard_cert = true;
         app = {
           log_level = "info";
-          telemetry.anonymous_usage = true;
+          telemetry.anonymous_usage = false;
         };
         server.cors = {
           origins = ["https://pangolin.${vars.domain}"];
@@ -48,10 +60,9 @@
       environmentFiles = [config.sops.secrets."acme/env".path];
     };
 
-    networking.hosts.${vars.homelabIpv4} = [
-      "cache.${vars.domain}"
-      "panel.${vars.domain}"
-      "node.${vars.domain}"
-    ];
+    networking.hosts = {
+      ${vars.homelabIpv4} = localHosts;
+      ${vars.homelabIpv6} = localHosts;
+    };
   };
 }

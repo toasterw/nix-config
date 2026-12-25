@@ -9,7 +9,13 @@ in {
     cfg = config.openssh;
     hasAllowedSubnets = cfg.allowedSubnets != [];
     sshUsers = builtins.attrNames (
-      lib.filterAttrs (_: u: (u.openssh.authorizedKeys.keys or []) != []) config.users.users
+      lib.filterAttrs (
+        _: u:
+          (u.openssh.authorizedKeys.keys or [])
+          != []
+          || (u.openssh.authorizedKeys.keyFiles or []) != []
+      )
+      config.users.users
     );
   in {
     key = "flake.modules.nixos.openssh";
@@ -31,6 +37,13 @@ in {
     };
 
     config = {
+      assertions = [
+        {
+          assertion = cfg.allowedInterfaces == [] || hasAllowedSubnets;
+          message = "openssh.allowedInterfaces requires openssh.allowedSubnets to be non-empty.";
+        }
+      ];
+
       services.openssh = {
         enable = true;
         openFirewall =

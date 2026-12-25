@@ -11,7 +11,6 @@
     services.jellyfin = {
       enable = true;
       group = lib.mkDefault "media";
-      openFirewall = lib.mkDefault false;
       forceEncodingConfig = lib.mkDefault true;
       hardwareAcceleration = lib.mkIf hwAccel {
         enable = lib.mkDefault true;
@@ -19,7 +18,6 @@
         device = lib.mkDefault "/dev/dri/renderD128";
       };
       transcoding = lib.mkIf hwAccel {
-        enableToneMapping = lib.mkDefault true;
         enableHardwareEncoding = lib.mkDefault true;
         hardwareDecodingCodecs = {
           h264 = lib.mkDefault true;
@@ -34,6 +32,8 @@
         };
       };
     };
+
+    systemd.services.jellyfin.serviceConfig.UMask = lib.mkForce "0002";
 
     users.users.jellyfin.extraGroups = lib.optionals hwAccel ["render" "video"];
   };

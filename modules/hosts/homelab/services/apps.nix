@@ -6,6 +6,14 @@
     ...
   }: let
     hasSecret = name: config.sops.secrets ? ${name};
+    wgCfg = config.wireguard-server;
+    trustedInterfaces =
+      [vars.lanInterface]
+      ++ lib.optional (wgCfg.enable && wgCfg.peers != []) wgCfg.interfaceName;
+    iifPrefix =
+      if builtins.length trustedInterfaces == 1
+      then ''iifname "${builtins.head trustedInterfaces}" ''
+      else "iifname { ${lib.concatMapStringsSep ", " (i: ''"${i}"'') trustedInterfaces} } ";
     gamePorts = [
       7777
       8804
@@ -17,13 +25,27 @@
       25567
       30000
     ];
+    gamePortSet = "{ ${lib.concatMapStringsSep ", " toString gamePorts} }";
+    resticHomelabPasswordSecret =
+      if hasSecret "restic/homelab-password"
+      then "restic/homelab-password"
+      else "restic/password";
+    resticImmichPasswordSecret =
+      if hasSecret "restic/immich-password"
+      then "restic/immich-password"
+      else "restic/password";
   in {
     sops.secrets = {
       "attic/env".restartUnits = ["atticd.service"];
       "attic/push-token" = {};
       "attic/deploy-key" = {};
+      "attic/private-deploy-key" = {};
       "pterodactyl/app-key".restartUnits = ["pterodactyl-env.service" "phpfpm-pterodactyl.service" "pteroq.service"];
       "pterodactyl/s3-env".restartUnits = ["pterodactyl-env.service" "phpfpm-pterodactyl.service" "pteroq.service"];
+      "restic/homelab-password" = {};
+      "restic/homelab-r2-env" = {};
+      "restic/immich-password" = {};
+      "restic/immich-r2-env" = {};
       "vaultwarden/env".restartUnits = ["vaultwarden.service"];
       "wings/token".restartUnits = ["wings.service"];
     };
@@ -45,7 +67,7 @@
     };
 
     wings = {
-      openApiFirewall = false;
+      allowedInterfaces = trustedInterfaces;
       settings = {
         debug = false;
         uuid = "2f0c966f-c174-461c-bf35-523bfdab4bcf";
@@ -78,13 +100,14 @@
     };
 
     systemd.services.wings = {
-      after = ["traefik.service" "nginx.service" "zfs-mount.service"];
+      after = ["traefik.service" "nginx.service" "phpfpm-pterodactyl.service"];
     };
 
-    networking.firewall = {
-      allowedTCPPorts = gamePorts;
-      allowedUDPPorts = gamePorts;
-    };
+    # Scope game server ports to trusted host interfaces so untrusted container bridges cannot probe them.
+    networking.firewall.extraInputRules = ''
+      ${iifPrefix}tcp dport ${gamePortSet} accept
+      ${iifPrefix}udp dport ${gamePortSet} accept
+    '';
 
     services.atticd = {
       environmentFile = config.sops.secrets."attic/env".path;
@@ -110,6 +133,7 @@
     attic = {
       allowedCPUs = vars.ccd1Cpus;
       prebuild = {
+        cache = "homelab";
         dates = "10:00";
         cores = 6;
         pushJobs = 4;
@@ -120,8 +144,12 @@
         ];
         tokenFile = config.sops.secrets."attic/push-token".path;
         autoUpdate = {
+          repo = "git@github.com:toasterw/nix-config.git";
           branch = "main";
+          authorEmail = "attic@${vars.domain}";
           sshKeyFile = config.sops.secrets."attic/deploy-key".path;
+          privateRepo = "toasterw/nix-private";
+          privateRepoSshKeyFile = lib.mkIf (hasSecret "attic/private-deploy-key") config.sops.secrets."attic/private-deploy-key".path;
         };
       };
     };
@@ -130,10 +158,53 @@
       paths = [
         "/var/lib/nixos-containers/qbittorrent/var/lib/qBittorrent"
       ];
-      local = lib.mkIf (hasSecret "restic/password") {
-        repository = "${vars.backupDir}/homelab";
-        passwordFile = config.sops.secrets."restic/password".path;
-        requiresMountsFor = [vars.backupDir];
+      repos = {
+        homelab = {
+          includeAutoPaths = true;
+          local = lib.mkIf (hasSecret resticHomelabPasswordSecret) {
+            repository = "${vars.backupDir}/homelab";
+            passwordFile = config.sops.secrets.${resticHomelabPasswordSecret}.path;
+            requiresMountsFor = [vars.backupDir];
+            timerConfig = {
+              OnCalendar = "02:00";
+              RandomizedDelaySec = "15m";
+              Persistent = true;
+            };
+          };
+          r2 = lib.mkIf (hasSecret resticHomelabPasswordSecret && hasSecret "restic/homelab-r2-env") {
+            passwordFile = config.sops.secrets.${resticHomelabPasswordSecret}.path;
+            environmentFile = config.sops.secrets."restic/homelab-r2-env".path;
+            timerConfig = {
+              OnCalendar = "03:00";
+              RandomizedDelaySec = "30m";
+              Persistent = true;
+            };
+          };
+        };
+
+        immich = {
+          paths = [vars.immichDir];
+          requiresMountsFor = [vars.immichDir];
+          local = lib.mkIf (hasSecret resticImmichPasswordSecret) {
+            repository = "${vars.backupDir}/immich";
+            passwordFile = config.sops.secrets.${resticImmichPasswordSecret}.path;
+            requiresMountsFor = [vars.backupDir];
+            timerConfig = {
+              OnCalendar = "02:30";
+              RandomizedDelaySec = "15m";
+              Persistent = true;
+            };
+          };
+          r2 = lib.mkIf (hasSecret resticImmichPasswordSecret && hasSecret "restic/immich-r2-env") {
+            passwordFile = config.sops.secrets.${resticImmichPasswordSecret}.path;
+            environmentFile = config.sops.secrets."restic/immich-r2-env".path;
+            timerConfig = {
+              OnCalendar = "03:30";
+              RandomizedDelaySec = "30m";
+              Persistent = true;
+            };
+          };
+        };
       };
     };
 
@@ -142,6 +213,8 @@
       atticd = [];
       phpfpm-pterodactyl = [];
       pteroq = [];
+      pterodactyl-scheduler = [];
+      pterodactyl-migrate = [];
     };
   };
 }

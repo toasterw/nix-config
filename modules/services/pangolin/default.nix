@@ -5,6 +5,7 @@
     config,
     ...
   }: let
+    cfg = config.pangolin;
     pangolinCfg = config.services.pangolin;
     traefikCfg = config.services.traefik;
     traefikDataDir = traefikCfg.dataDir;
@@ -27,14 +28,28 @@
         sans = ["*.${pangolinCfg.baseDomain}"];
       }
     ];
+    uniqueIfaces = lib.unique cfg.allowedInterfaces;
+    hasScopedIfaces = uniqueIfaces != [];
+    iifPrefix =
+      if builtins.length uniqueIfaces == 1
+      then ''iifname "${builtins.head uniqueIfaces}" ''
+      else "iifname { ${lib.concatMapStringsSep ", " (i: ''"${i}"'') uniqueIfaces} } ";
   in {
     key = "flake.modules.nixos.pangolin";
+
+    options.pangolin = {
+      allowedInterfaces = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [];
+        description = "Optional input interfaces scoping Pangolin/Traefik/Gerbil firewall ports (80/tcp, 443/tcp, 21820/udp, 51820/udp) instead of opening them on every interface.";
+      };
+    };
 
     config = lib.mkMerge [
       {
         services.pangolin = {
           enable = lib.mkDefault (pangolinCfg.environmentFile != null && pangolinCfg.baseDomain != null);
-          openFirewall = lib.mkDefault true;
+          openFirewall = lib.mkDefault (!hasScopedIfaces);
           # Shift off 3000-3003 so integration_port does not collide with Immich ML on 127.0.0.1:3003.
           settings.server = {
             external_port = lib.mkDefault 3010;
@@ -48,6 +63,21 @@
       }
 
       (lib.mkIf pangolinCfg.enable {
+        assertions = [
+          {
+            assertion = hasScopedIfaces -> config.networking.nftables.enable;
+            message = "pangolin.allowedInterfaces requires networking.nftables.enable = true.";
+          }
+        ];
+
+        # Pin a static numeric UID so nftables `meta skuid` guards validate in the Nix build sandbox.
+        users.users.traefik.uid = lib.mkDefault 987;
+
+        networking.firewall.extraInputRules = lib.mkIf hasScopedIfaces ''
+          ${iifPrefix}tcp dport { 80, 443 } accept
+          ${iifPrefix}udp dport { 21820, 51820 } accept
+        '';
+
         # Load fosrl/badger locally from the Nix store instead of phoning home to plugins.traefik.io on every start.
         services.traefik.staticConfigOptions.experimental = lib.mkForce {
           localPlugins.badger.moduleName = "github.com/fosrl/badger";

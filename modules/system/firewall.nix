@@ -94,6 +94,12 @@
           description = "Base IPAddressAllow prefixes applied to every service in firewall.isolatedServices.";
         };
 
+        extraAllow = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          description = "Additional host-wide IPAddressAllow prefixes merged with isolation.defaultAllow.";
+        };
+
         deny = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [
@@ -105,6 +111,12 @@
             "fe80::/10"
           ];
           description = "IPAddressDeny prefixes applied to every service in firewall.isolatedServices.";
+        };
+
+        extraDeny = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          description = "Additional host-wide IPAddressDeny prefixes merged with isolation.deny.";
         };
       };
 
@@ -120,6 +132,8 @@
     };
 
     config = {
+      networking.nftables.enable = lib.mkDefault true;
+
       assertions = [
         {
           assertion = activeRules != [] -> config.networking.nftables.enable;
@@ -134,8 +148,8 @@
       systemd.services =
         lib.mapAttrs (_: extraAllow: {
           serviceConfig = {
-            IPAddressDeny = cfg.isolation.deny;
-            IPAddressAllow = lib.unique (cfg.isolation.defaultAllow ++ extraAllow);
+            IPAddressDeny = lib.unique (cfg.isolation.deny ++ cfg.isolation.extraDeny);
+            IPAddressAllow = lib.unique (cfg.isolation.defaultAllow ++ cfg.isolation.extraAllow ++ extraAllow);
           };
         })
         cfg.isolatedServices;

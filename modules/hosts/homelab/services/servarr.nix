@@ -6,7 +6,19 @@
     ...
   }: let
     hasSecret = name: config.sops.secrets ? ${name};
-    secretAttr = name: lib.optionalAttrs (hasSecret name) {_secret = config.sops.secrets.${name}.path;};
+    secretAttr = name: {_secret = config.sops.secrets.${name}.path;};
+    mkArr = instanceName: envSecret: {
+      settings = {
+        app.instancename = instanceName;
+        server.bindaddress = "127.0.0.1";
+        auth = {
+          method = "External";
+          required = "Enabled";
+        };
+        log.level = "info";
+      };
+      environmentFiles = [config.sops.secrets.${envSecret}.path];
+    };
   in {
     sops.secrets = {
       "bazarr/api-key".restartUnits = ["bazarr.service"];
@@ -18,62 +30,9 @@
       "sonarr/env".restartUnits = ["sonarr.service"];
     };
 
-    services.sonarr = {
-      settings = {
-        app.instancename = "Sonarr";
-        server = {
-          bindaddress = "127.0.0.1";
-          port = 8989;
-        };
-        auth = {
-          method = "External";
-          required = "Enabled";
-        };
-        log = {
-          level = "info";
-          analyticsEnabled = false;
-        };
-      };
-      environmentFiles = [config.sops.secrets."sonarr/env".path];
-    };
-
-    services.radarr = {
-      settings = {
-        app.instancename = "Radarr";
-        server = {
-          bindaddress = "127.0.0.1";
-          port = 7878;
-        };
-        auth = {
-          method = "External";
-          required = "Enabled";
-        };
-        log = {
-          level = "info";
-          analyticsEnabled = false;
-        };
-      };
-      environmentFiles = [config.sops.secrets."radarr/env".path];
-    };
-
-    services.prowlarr = {
-      settings = {
-        app.instancename = "Prowlarr";
-        server = {
-          bindaddress = "127.0.0.1";
-          port = 9696;
-        };
-        auth = {
-          method = "External";
-          required = "Enabled";
-        };
-        log = {
-          level = "info";
-          analyticsEnabled = false;
-        };
-      };
-      environmentFiles = [config.sops.secrets."prowlarr/env".path];
-    };
+    services.sonarr = mkArr "Sonarr" "sonarr/env";
+    services.radarr = mkArr "Radarr" "radarr/env";
+    services.prowlarr = mkArr "Prowlarr" "prowlarr/env";
 
     services.bazarr.settings = {
       analytics.enabled = false;
@@ -108,15 +67,18 @@
         debug = false;
         embedded_subs_show_desired = true;
         embedded_subtitles_parser = "ffprobe";
-        enabled_providers = [
-          "opensubtitlescom"
-          "betaseries"
-          "subvault"
-          "subdl"
-          "supersubtitles"
-          "tvsubtitles"
-          "yifysubtitles"
-        ];
+        enabled_providers =
+          lib.optional (hasSecret "bazarr/opensubtitles-password") "opensubtitlescom"
+          ++ lib.optional (hasSecret "bazarr/betaseries-token") "betaseries"
+          ++ [
+            "subvault"
+          ]
+          ++ lib.optional (hasSecret "bazarr/subdl-api-key") "subdl"
+          ++ [
+            "supersubtitles"
+            "tvsubtitles"
+            "yifysubtitles"
+          ];
         flask_secret_key._secret = config.sops.secrets."bazarr/flask-secret".path;
         hi_extension = "hi";
         instance_name = "Bazarr";
@@ -265,20 +227,15 @@
             min_format_score = 100;
             upgrade = {
               allowed = true;
-              until_quality = "Remux 1080p";
+              until_quality = "Remux/Bluray 2160p/1080p";
               until_score = 10000;
             };
             qualities = [
               {
-                name = "Remux-2160p | Bluray-2160p";
+                name = "Remux/Bluray 2160p/1080p";
                 qualities = [
                   "Remux-2160p"
                   "Bluray-2160p"
-                ];
-              }
-              {
-                name = "Remux 1080p";
-                qualities = [
                   "Remux-1080p"
                   "Bluray-1080p"
                 ];

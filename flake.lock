@@ -400,6 +400,22 @@
         "type": "github"
       }
     },
+    "private": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798188487,
+        "narHash": "sha256-2at4IfQhNNcou/FHL3/+Ifw5QsYgGMbn67Jtwoz8yiA=",
+        "ref": "refs/heads/main",
+        "rev": "62afb6a3852998d14720037b9a73eec4a274b8be",
+        "revCount": 2,
+        "type": "git",
+        "url": "ssh://git@github.com/toasterw/nix-private.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/toasterw/nix-private.git"
+      }
+    },
     "pterodactyl-panel-src": {
       "flake": false,
       "locked": {
@@ -438,6 +454,7 @@
         "nixpkgs-immich": "nixpkgs-immich",
         "nixpkgs-stable": "nixpkgs-stable",
         "nvidia-vaapi-driver-src": "nvidia-vaapi-driver-src",
+        "private": "private",
         "pterodactyl-panel-src": "pterodactyl-panel-src",
         "rust-overlay": "rust-overlay",
         "sops-nix": "sops-nix",

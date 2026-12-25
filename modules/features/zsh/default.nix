@@ -10,10 +10,7 @@
   in
     inputs.wrappers.wrappers.zsh.wrap {
       inherit pkgs;
-      skipGlobalRC = pkgs.stdenv.hostPlatform.isLinux;
-      env = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-        NOSYSZSHRC = "1";
-      };
+      skipGlobalRC = true;
       hmSessionVariables = null;
       runtimePkgs = [
         pkgs.bat
@@ -74,13 +71,48 @@ in {
     users.defaultUserShell = zsh;
   };
 
-  flake.modules.darwin.zsh = {pkgs, ...}: let
-    # Beat nix-darwin's default unwrapped pkgs.zsh in system.path.
-    zsh = pkgs.lib.hiPrio (mkZsh pkgs);
+  flake.modules.darwin.zsh = {
+    config,
+    pkgs,
+    ...
+  }: let
+    zsh = mkZsh pkgs;
   in {
+    # Disable nix-darwin's default zsh module so unwrapped pkgs.zsh is not duplicated in systemPackages.
+    programs.zsh.enable = false;
+
     environment = {
       shells = [zsh];
-      systemPackages = [zsh];
+      pathsToLink = ["/share/zsh"];
+      systemPackages = [
+        zsh
+        pkgs.nix-zsh-completions
+      ];
+      etc."zshenv" = {
+        text = ''
+          # /etc/zshenv: managed by modules/features/zsh.
+          if [ -n "''${__ETC_ZSHENV_SOURCED-}" ]; then return; fi
+          __ETC_ZSHENV_SOURCED=1
+
+          if [[ -o rcs ]]; then
+            if [ -z "''${__NIX_DARWIN_SET_ENVIRONMENT_DONE-}" ]; then
+              . ${config.system.build.setEnvironment}
+            fi
+
+            for p in ''${(z)NIX_PROFILES}; do
+              fpath=($p/share/zsh/site-functions $p/share/zsh/$ZSH_VERSION/functions $p/share/zsh/vendor-completions $fpath)
+            done
+          fi
+
+          if test -f /etc/zshenv.local; then
+            source /etc/zshenv.local
+          fi
+        '';
+        knownSha256Hashes = [
+          "d07015be6875f134976fce84c6c7a77b512079c1c5f9594dfa65c70b7968b65f"
+          "4e8f7cb9b699511f4ba5f9d5f8de1c9f5efb5c607de88faf5f58b8b9cb38edbf"
+        ];
+      };
     };
   };
 

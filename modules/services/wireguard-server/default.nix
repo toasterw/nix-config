@@ -109,7 +109,9 @@
       };
     };
 
-    config = lib.mkIf cfg.enable {
+    config = lib.mkIf cfg.enable (let
+      active = cfg.peers != [];
+    in {
       assertions = [
         {
           assertion = cfg.privateKeyFile != null;
@@ -124,7 +126,9 @@
         }
       ];
 
-      networking = {
+      # Only bring up the WireGuard netdev, NAT (including IPv6), and firewall rules once peers exist,
+      # avoiding an inert wg-vpn interface and unintended global networking.nat.enableIPv6 side-effects.
+      networking = lib.mkIf active {
         wireguard.interfaces = lib.mkIf (cfg.privateKeyFile != null) {
           ${cfg.interfaceName} = {
             ips = [cfg.address] ++ lib.optional (cfg.address6 != null) cfg.address6;
@@ -142,12 +146,12 @@
         };
 
         firewall = {
-          allowedUDPPorts = lib.mkIf (cfg.openFirewall && cfg.peers != []) [cfg.listenPort];
+          allowedUDPPorts = lib.mkIf cfg.openFirewall [cfg.listenPort];
           trustedInterfaces = lib.mkIf cfg.trustInterface [cfg.interfaceName];
         };
       };
 
-      systemd.network.wait-online.ignoredInterfaces = [cfg.interfaceName];
-    };
+      systemd.network.wait-online.ignoredInterfaces = lib.mkIf active [cfg.interfaceName];
+    });
   };
 }

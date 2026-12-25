@@ -14,41 +14,22 @@ in {
       core
 
       audio
+      bluetooth
       fonts
+      gnupg
       networkmanager
       nh
+      nix-ld
 
       discord
       fastfetch
       helium
       kitty
       kopuz
+      localsend
       obs
       tailscale
     ];
-
-    hardware.bluetooth = {
-      enable = true;
-      powerOnBoot = true;
-    };
-
-    openssh.allowedSubnets = lib.mkDefault [
-      "192.168.0.0/24"
-      "192.168.2.0/24"
-      "10.100.0.0/24"
-      "fe80::/10"
-    ];
-
-    programs.gnupg.agent.enable = true;
-
-    programs.localsend = {
-      enable = true;
-      openFirewall = lib.mkDefault true;
-    };
-
-    programs.nix-ld.enable = true;
-
-    environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
     environment.systemPackages =
       mkCommonPackages pkgs
@@ -75,17 +56,14 @@ in {
 
       fastfetch
       kitty
+      localsend
     ];
 
     environment.systemPackages = mkCommonPackages pkgs;
 
-    homebrew = {
-      enable = true;
-      casks = [
-        "localsend"
-        "moonlight"
-        "obsidian"
-      ];
-    };
+    homebrew.casks = [
+      "moonlight"
+      "obsidian"
+    ];
   };
 }

@@ -8,7 +8,6 @@
     sops.secrets."tracearr/env".restartUnits = ["podman-tracearr-db.service" "podman-tracearr.service"];
 
     tracearr = {
-      port = 3020;
       corsOrigin = "https://tracearr.${vars.domain}";
       environmentFile = config.sops.secrets."tracearr/env".path;
     };

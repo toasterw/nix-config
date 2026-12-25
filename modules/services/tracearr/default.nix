@@ -159,6 +159,8 @@ in {
         };
       };
 
+      # Container-internal numeric UIDs (timescaledb-ha postgres=1000, redis-alpine=999, tracearr=1001).
+      # Preserved as numeric UIDs to match existing bind-mounted container data without userns remapping.
       systemd.tmpfiles.rules = [
         "d ${cfg.dataDir} 0755 root root -"
         "d ${cfg.dataDir}/timescale 0700 1000 1000 -"
@@ -187,14 +189,20 @@ in {
         podman-tracearr-db = {
           after = ["${networkUnit}.service"];
           requires = ["${networkUnit}.service"];
+          unitConfig.RequiresMountsFor = [cfg.dataDir];
         };
         podman-tracearr-redis = {
           after = ["${networkUnit}.service"];
           requires = ["${networkUnit}.service"];
+          unitConfig.RequiresMountsFor = [cfg.dataDir];
         };
         podman-tracearr = {
           after = ["${networkUnit}.service"];
           requires = ["${networkUnit}.service"];
+          unitConfig.RequiresMountsFor = [
+            cfg.dataDir
+            cfg.cacheDir
+          ];
         };
       };
     };

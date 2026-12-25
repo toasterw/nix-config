@@ -18,10 +18,7 @@
       enable = true;
       package = lib.mkDefault immichPkgs.immich;
       host = lib.mkDefault "127.0.0.1";
-      port = lib.mkDefault 2283;
-      openFirewall = lib.mkDefault false;
       mediaLocation = lib.mkDefault "/mnt/immich";
-      group = lib.mkDefault "immich";
       accelerationDevices = lib.mkDefault (
         if hwAccel
         then ["/dev/dri/renderD128"]

@@ -1,20 +1,45 @@
-{config, ...}: let
+{
+  config,
+  inputs,
+  ...
+}: let
   nixosModules = config.flake.modules.nixos;
+  pCfg = (import inputs.private).protonvpn or {};
 in {
   flake.modules.nixos."hosts/homelab" = {
     config,
     lib,
     pkgs,
-    utils,
     vars,
     ...
   }: let
     torrentsDir = "${vars.mediaDir}/torrents";
+    webuiPort = 8080;
     torrentingPort = 48921;
-    mediaMountUnit = "${utils.escapeSystemdPath vars.mediaDir}.mount";
     mediaGid = config.users.groups.media.gid;
     hasProtonKey = config.sops.secrets ? "protonvpn/wg-private-key";
+    protonEnabled = hasProtonKey && (pCfg.enable or false);
+
+    formatSet = xs:
+      if builtins.length xs == 1
+      then toString (builtins.head xs)
+      else "{ ${lib.concatMapStringsSep ", " toString xs} }";
+
+    qbtAllowedUids = lib.unique (
+      [0]
+      ++ lib.concatMap (
+        u:
+          lib.optional (config.users.users ? ${u} && config.users.users.${u}.uid != null) config.users.users.${u}.uid
+      ) [
+        "traefik"
+        "sonarr"
+        "radarr"
+        "prowlarr"
+      ]
+    );
   in {
+    sops.secrets."protonvpn/wg-private-key".restartUnits = ["container@qbittorrent.service"];
+
     boot = {
       kernel.sysctl."net.ipv4.conf.all.forwarding" = lib.mkDefault true;
       kernelModules = ["wireguard"];
@@ -31,7 +56,7 @@ in {
     networking.nat = {
       enable = true;
       internalInterfaces = ["ve-qbittorrent"];
-      forwardPorts = lib.mkIf (!hasProtonKey) [
+      forwardPorts = lib.mkIf (!protonEnabled) [
         {
           sourcePort = torrentingPort;
           proto = "tcp";
@@ -45,12 +70,31 @@ in {
       ];
     };
 
+    # Restrict host-to-qBittorrent WebUI access to Pangolin/Traefik and *arr clients,
+    # and prevent the torrent container from ever reaching LAN/private subnets even without VPN.
+    networking.nftables.tables.qbittorrent-guard = lib.mkIf config.networking.nftables.enable {
+      family = "inet";
+      content = ''
+        chain output {
+          type filter hook output priority filter; policy accept;
+          ip daddr 10.200.0.2 ct state new tcp dport ${toString webuiPort} meta skuid ${formatSet qbtAllowedUids} accept
+          ip daddr 10.200.0.2 ct state new tcp dport ${toString webuiPort} drop
+        }
+
+        chain forward {
+          type filter hook forward priority filter; policy accept;
+          iifname "ve-qbittorrent" ip daddr 10.0.0.0/8 drop
+          iifname "ve-qbittorrent" ip daddr 172.16.0.0/12 drop
+          iifname "ve-qbittorrent" ip daddr 192.168.0.0/16 drop
+          iifname "ve-qbittorrent" ip daddr 169.254.0.0/16 drop
+          iifname "ve-qbittorrent" ip6 daddr fc00::/7 drop
+          iifname "ve-qbittorrent" ip6 daddr fe80::/10 drop
+        }
+      '';
+    };
+
     systemd.services."container@qbittorrent" = {
-      requires = [mediaMountUnit];
-      after = [
-        mediaMountUnit
-        "network-online.target"
-      ];
+      after = ["network-online.target"];
       wants = ["network-online.target"];
       unitConfig = {
         RequiresMountsFor = [vars.mediaDir];
@@ -72,7 +116,7 @@ in {
             isReadOnly = false;
           };
         }
-        // lib.optionalAttrs hasProtonKey {
+        // lib.optionalAttrs protonEnabled {
           "/run/secrets/wg-private-key" = {
             hostPath = config.sops.secrets."protonvpn/wg-private-key".path;
             isReadOnly = true;
@@ -104,84 +148,93 @@ in {
 
         users.groups.media.gid = mediaGid;
 
+        protonvpn = lib.mkIf protonEnabled {
+          enable = true;
+          privateKeyFile = "/run/secrets/wg-private-key";
+          inherit (pCfg) endpointIP peerPublicKey;
+          portForwarding.enable = true;
+        };
+
         qbittorrent = {
-          mediaGroup = "media";
           downloadDir = torrentsDir;
-          torrentingPort = lib.mkIf (!hasProtonKey) torrentingPort;
           allowedLocalSubnets = ["10.200.0.1/32"];
         };
 
-        services.qbittorrent.serverConfig = {
-          Application = {
-            FileLogger = {
-              Age = 1;
-              AgeType = 1;
-              Backup = true;
-              DeleteOld = true;
-              Enabled = true;
-              MaxSizeBytes = 66560;
+        services.qbittorrent = {
+          inherit webuiPort;
+          torrentingPort = lib.mkIf (!protonEnabled) torrentingPort;
+          serverConfig = {
+            Application = {
+              FileLogger = {
+                Age = 1;
+                AgeType = 1;
+                Backup = true;
+                DeleteOld = true;
+                Enabled = true;
+                MaxSizeBytes = 66560;
+              };
+              MemoryWorkingSetLimit = 1024;
             };
-            MemoryWorkingSetLimit = 1024;
-          };
-          AutoRun = {
-            enabled = false;
-            program = "";
-          };
-          BitTorrent = {
-            Session = {
-              AddTorrentStopped = false;
-              AlternativeGlobalDLSpeedLimit = 0;
-              AlternativeGlobalUPSpeedLimit = 0;
-              BTProtocol = "TCP";
-              BandwidthSchedulerEnabled = false;
-              DHTEnabled = true;
-              DisableAutoTMMByDefault = false;
-              "DisableAutoTMMTriggers\\CategorySavePathChanged" = false;
-              "DisableAutoTMMTriggers\\DefaultSavePathChanged" = false;
-              DiskCacheSize = 1024;
-              DiskIOReadMode = "DisableOSCache";
-              DiskIOWriteMode = "WriteThrough";
-              GlobalDLSpeedLimit = 76800;
-              GlobalMaxInactiveSeedingMinutes = -1;
-              GlobalMaxRatio = 0;
-              GlobalMaxSeedingMinutes = 129600;
-              GlobalUPSpeedLimit = 40960;
-              IgnoreLimitsOnLAN = true;
-              IgnoreSlowTorrentsForQueueing = false;
-              IncludeOverheadInLimits = true;
-              LSDEnabled = true;
-              MaxActiveDownloads = 1;
-              MaxActiveTorrents = 10000;
-              MaxActiveUploads = 10000;
-              MaxConnections = -1;
-              MaxConnectionsPerTorrent = -1;
-              MaxUploads = -1;
-              MaxUploadsPerTorrent = -1;
-              PeXEnabled = true;
-              Preallocation = true;
-              QueueingSystemEnabled = false;
-              ShareLimitAction = "Stop";
-              SlowTorrentsDownloadRate = 2;
-              TempPathEnabled = false;
-              UseAlternativeGlobalSpeedLimit = false;
+            AutoRun = {
+              enabled = false;
+              program = "";
             };
-            TrackerEnabled = false;
-          };
-          Core.AutoDeleteAddedTorrentFile = "IfAdded";
-          Network.PortForwardingEnabled = false;
-          Preferences = {
-            Connection.UPnP = false;
-            General.Locale = "en";
-            WebUI = {
-              Address = "*";
-              CSRFProtection = true;
-              ClickjackingProtection = true;
-              SecureCookie = true;
-              HostHeaderValidation = true;
-              ServerDomains = "qbit.${vars.domain}, 10.200.0.2, 127.0.0.1, localhost";
+            BitTorrent = {
+              Session = {
+                AddTorrentStopped = false;
+                AlternativeGlobalDLSpeedLimit = 0;
+                AlternativeGlobalUPSpeedLimit = 0;
+                BTProtocol = "TCP";
+                BandwidthSchedulerEnabled = false;
+                DHTEnabled = true;
+                DisableAutoTMMByDefault = false;
+                "DisableAutoTMMTriggers\\CategorySavePathChanged" = false;
+                "DisableAutoTMMTriggers\\DefaultSavePathChanged" = false;
+                DiskCacheSize = 1024;
+                DiskIOReadMode = "EnableOSCache";
+                DiskIOWriteMode = "EnableOSCache";
+                GlobalDLSpeedLimit = 76800;
+                GlobalMaxInactiveSeedingMinutes = -1;
+                GlobalMaxRatio = 0;
+                GlobalMaxSeedingMinutes = 129600;
+                GlobalUPSpeedLimit = 40960;
+                IgnoreLimitsOnLAN = true;
+                IgnoreSlowTorrentsForQueueing = false;
+                IncludeOverheadInLimits = true;
+                LSDEnabled = false;
+                MaxActiveDownloads = 1;
+                MaxActiveTorrents = 10000;
+                MaxActiveUploads = 10000;
+                MaxConnections = -1;
+                MaxConnectionsPerTorrent = -1;
+                MaxUploads = -1;
+                MaxUploadsPerTorrent = -1;
+                PeXEnabled = true;
+                Preallocation = true;
+                QueueingSystemEnabled = false;
+                ShareLimitAction = "Stop";
+                SlowTorrentsDownloadRate = 2;
+                TempPathEnabled = false;
+                UseAlternativeGlobalSpeedLimit = false;
+              };
+              TrackerEnabled = false;
             };
+            Core.AutoDeleteAddedTorrentFile = "IfAdded";
+            Network.PortForwardingEnabled = false;
+            Preferences = {
+              Connection.UPnP = false;
+              General.Locale = "en";
+              WebUI = {
+                Address = "*";
+                CSRFProtection = true;
+                ClickjackingProtection = true;
+                SecureCookie = true;
+                HostHeaderValidation = true;
+                ServerDomains = "qbit.${vars.domain};10.200.0.2;127.0.0.1;localhost";
+              };
+            };
+            RSS.AutoDownloader.DownloadRepacks = true;
           };
-          RSS.AutoDownloader.DownloadRepacks = true;
         };
       };
     };

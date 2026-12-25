@@ -22,8 +22,6 @@ in {
       zsh
     ];
 
-    networking.nftables.enable = true;
-
     environment.systemPackages = mkCommonPackages pkgs;
   };
 

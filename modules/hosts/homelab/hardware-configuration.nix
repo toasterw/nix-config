@@ -44,6 +44,8 @@
       options = ["fmask=0077" "dmask=0077"];
     };
 
+    # NOTE: Switch device to /dev/disk/by-partuuid/... before enabling randomEncryption.enable = true
+    # (randomEncryption wipes the swap filesystem UUID on every boot).
     swapDevices = [
       {device = "/dev/disk/by-uuid/c763540f-a7b0-4153-8dfd-4538d14bf1cb";}
     ];

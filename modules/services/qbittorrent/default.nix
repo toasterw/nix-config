@@ -7,6 +7,11 @@
     ...
   }: let
     cfg = config.qbittorrent;
+    qbtCfg = config.services.qbittorrent;
+    webuiPort =
+      if qbtCfg.webuiPort != null
+      then qbtCfg.webuiPort
+      else 8080;
     hasProtonVpnModule = options ? protonvpn;
     protonVpnEnabled = hasProtonVpnModule && config.protonvpn.enable;
     qbtPortSyncEnabled =
@@ -16,9 +21,17 @@
 
     syncPortScript = pkgs.writeShellScript "qbittorrent-sync-port" ''
       wg_unit=${lib.escapeShellArg "wg-quick-${config.protonvpn.interfaceName}.service"}
-      if ${pkgs.systemd}/bin/systemctl is-active --quiet "$wg_unit"; then
-        exec ${pkgs.systemd}/bin/systemctl start --no-block protonvpn-port-forward.service
+      if ! ${pkgs.systemd}/bin/systemctl is-active --quiet "$wg_unit"; then
+        exit 0
       fi
+      qbt_url=${lib.escapeShellArg "http://127.0.0.1:${toString webuiPort}"}
+      for _ in $(${pkgs.coreutils}/bin/seq 1 15); do
+        if ${pkgs.curl}/bin/curl -fsS --max-time 1 "$qbt_url/api/v2/app/version" >/dev/null 2>&1; then
+          break
+        fi
+        ${pkgs.coreutils}/bin/sleep 1
+      done
+      exec ${pkgs.systemd}/bin/systemctl start --no-block protonvpn-port-forward.service
     '';
 
     effectiveVpnInterface =
@@ -38,24 +51,6 @@
     key = "flake.modules.nixos.qbittorrent";
 
     options.qbittorrent = {
-      mediaGroup = lib.mkOption {
-        type = lib.types.str;
-        default = "media";
-        description = "Group under which qBittorrent runs for shared hardlink access.";
-      };
-
-      webuiPort = lib.mkOption {
-        type = lib.types.port;
-        default = 8080;
-        description = "Port for the qBittorrent WebUI.";
-      };
-
-      torrentingPort = lib.mkOption {
-        type = lib.types.nullOr lib.types.port;
-        default = null;
-        description = "Optional fixed BitTorrent listening port (leave null when using dynamic NAT-PMP port forwarding).";
-      };
-
       downloadDir = lib.mkOption {
         type = lib.types.str;
         default = "/mnt/data/torrents";
@@ -67,16 +62,8 @@
         default = [];
         description = ''
           Subnets whitelisted for passwordless qBittorrent WebUI access.
-          Keep empty (default) when proxying via Caddy so the reverse proxy's source IP
-          does not bypass authentication for external/LAN clients.
+          Only whitelist a reverse-proxy/host veth IP when SSO and host-side skuid firewalling gate access.
         '';
-      };
-
-      openFirewall = lib.mkOption {
-        type = lib.types.bool;
-        default = !protonVpnEnabled;
-        defaultText = lib.literalExpression "!protonVpnEnabled";
-        description = "Open qBittorrent ports in the standard NixOS firewall (disabled by default when Proton VPN killswitch is active).";
       };
 
       vpnInterface = lib.mkOption {
@@ -94,15 +81,14 @@
 
     config = lib.mkMerge [
       {
-        users.groups.${cfg.mediaGroup} = lib.mkDefault {};
+        users.groups.${qbtCfg.group} = lib.mkDefault {};
 
         services.qbittorrent = {
           enable = true;
-          group = cfg.mediaGroup;
-          webuiPort = cfg.webuiPort;
-          torrentingPort = cfg.torrentingPort;
-          openFirewall = cfg.openFirewall;
-          extraArgs = ["--confirm-legal-notice"];
+          group = lib.mkDefault "media";
+          webuiPort = lib.mkDefault 8080;
+          openFirewall = lib.mkDefault (!protonVpnEnabled);
+          extraArgs = lib.mkDefault ["--confirm-legal-notice"];
           serverConfig = {
             LegalNotice.Accepted = true;
             BitTorrent.Session =
@@ -127,24 +113,25 @@
         };
 
         networking.firewall.allowedUDPPorts =
-          lib.optional (cfg.openFirewall && cfg.torrentingPort != null) cfg.torrentingPort;
+          lib.optional (qbtCfg.openFirewall && qbtCfg.torrentingPort != null) qbtCfg.torrentingPort;
 
         systemd.services.qbittorrent = {
           after = lib.optional (effectiveBindToUnit != null) effectiveBindToUnit;
           bindsTo = lib.optional (effectiveBindToUnit != null) effectiveBindToUnit;
           serviceConfig = {
             UMask = lib.mkForce "0002";
-            ExecStartPost = lib.mkIf qbtPortSyncEnabled ["-${syncPortScript}"];
+            # Run privileged (+) so systemctl has AF_UNIX and permissions to trigger port sync.
+            ExecStartPost = lib.mkIf qbtPortSyncEnabled ["-+${syncPortScript}"];
           };
         };
       }
       (lib.optionalAttrs hasProtonVpnModule {
         protonvpn = lib.mkIf protonVpnEnabled {
-          allowedLocalTCPPorts = [cfg.webuiPort];
-          staticForwardedPorts = lib.optional (cfg.torrentingPort != null) cfg.torrentingPort;
+          allowedLocalTCPPorts = [webuiPort];
+          staticForwardedPorts = lib.optional (qbtCfg.torrentingPort != null) qbtCfg.torrentingPort;
           portForwarding.qbittorrentSync = {
-            enable = lib.mkDefault (cfg.torrentingPort == null);
-            url = lib.mkDefault "http://127.0.0.1:${toString cfg.webuiPort}";
+            enable = lib.mkDefault (qbtCfg.torrentingPort == null);
+            url = lib.mkDefault "http://127.0.0.1:${toString webuiPort}";
           };
         };
       })

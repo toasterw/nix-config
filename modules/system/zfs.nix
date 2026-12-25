@@ -39,9 +39,12 @@
 
       boot.zfs = {
         extraPools = [cfg.poolName];
-        forceImportRoot = lib.mkDefault false;
-        forceImportAll = lib.mkDefault false;
+        requestEncryptionCredentials = lib.mkDefault true;
       };
+
+      systemd.tmpfiles.rules = [
+        "d /etc/zfs/keys 0700 root root -"
+      ];
 
       services.zfs.autoScrub.enable = lib.mkDefault true;
 

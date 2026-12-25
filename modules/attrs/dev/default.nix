@@ -31,11 +31,8 @@ in {
 
     environment.systemPackages = mkDevPackages pkgs;
 
-    homebrew = {
-      enable = true;
-      casks = [
-        "intellij-idea"
-      ];
-    };
+    homebrew.casks = [
+      "intellij-idea"
+    ];
   };
 }

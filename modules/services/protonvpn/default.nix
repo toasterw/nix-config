@@ -28,6 +28,7 @@
     inputRules =
       [
         ''iifname "lo" accept''
+        "ct state invalid drop"
         "ct state established,related accept"
       ]
       ++ lib.optionals hasLocalPorts (
@@ -37,7 +38,7 @@
               if isIPv6 subnet
               then "ip6"
               else "ip";
-          in "${family} saddr ${subnet} tcp dport { ${localTcpPortSet} } accept"
+          in ''iifname != "${cfg.interfaceName}" ${family} saddr ${subnet} tcp dport { ${localTcpPortSet} } accept''
         )
         uniqueLocalSubnets
       )
@@ -54,6 +55,7 @@
     outputRules =
       [
         ''oifname "lo" accept''
+        "ct state invalid drop"
         "ct state established,related accept"
         ''oifname "${cfg.interfaceName}" accept''
       ]
@@ -193,7 +195,11 @@
           };
         };
       };
-      systemd.services."wg-quick-${cfg.interfaceName}".after = ["systemd-resolved.service"];
+      systemd.services."wg-quick-${cfg.interfaceName}" = {
+        after = ["systemd-resolved.service" "nftables.service"];
+        requires = ["nftables.service"];
+        bindsTo = ["nftables.service"];
+      };
     };
   };
 }

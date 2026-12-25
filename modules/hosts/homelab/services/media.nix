@@ -1,19 +1,20 @@
 {
-  flake.modules.nixos."hosts/homelab" = {vars, ...}: {
+  flake.modules.nixos."hosts/homelab" = {vars, ...}: let
+    backgroundService = {
+      AllowedCPUs = vars.ccd1Cpus;
+      Nice = 10;
+      CPUWeight = 20;
+    };
+  in {
     services.jellyfin = {
       hardwareAcceleration.type = "qsv";
       transcoding = {
         threadCount = 8;
         throttleTranscoding = true;
         enableIntelLowPowerEncoding = true;
-        enableSubtitleExtraction = true;
-        encodingPreset = "auto";
-        deleteSegments = true;
-        h264Crf = 23;
-        h265Crf = 28;
         hardwareDecodingCodecs = {
           mpeg2 = true;
-          vc1 = true;
+          vc1 = false;
           vp8 = true;
         };
       };
@@ -26,22 +27,11 @@
     systemd.services = {
       jellyfin = {
         unitConfig.RequiresMountsFor = [vars.mediaDir];
-        serviceConfig = {
-          AllowedCPUs = vars.ccd1Cpus;
-          Nice = 10;
-          CPUWeight = 20;
-        };
+        serviceConfig = backgroundService;
       };
-      immich-server.serviceConfig = {
-        AllowedCPUs = vars.ccd1Cpus;
-        Nice = 10;
-        CPUWeight = 20;
-      };
-      immich-machine-learning.serviceConfig = {
-        AllowedCPUs = vars.ccd1Cpus;
-        Nice = 10;
-        CPUWeight = 20;
-      };
+      navidrome.unitConfig.ConditionPathIsMountPoint = vars.mediaDir;
+      immich-server.serviceConfig = backgroundService;
+      immich-machine-learning.serviceConfig = backgroundService;
     };
 
     firewall.isolatedServices = {

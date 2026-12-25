@@ -9,7 +9,7 @@
     services.home-assistant = {
       enable = true;
       openFirewallForComponents = lib.mkDefault true;
-      extraComponents = lib.mkDefault [
+      extraComponents = [
         "default_config"
         "met"
         "radio_browser"
@@ -34,9 +34,6 @@
     # default_config/esphome are listed; override at 90 so headless servers stay
     # clean while still allowing a host to `lib.mkForce true` if BT is present.
     hardware.bluetooth.enable = lib.mkOverride 90 false;
-
-    # Allow mDNS/Zeroconf LAN device discovery for Home Assistant integrations.
-    networking.firewall.allowedUDPPorts = [5353];
 
     # Ensure included UI files exist so Home Assistant starts cleanly on first boot.
     systemd.tmpfiles.rules = [

@@ -9,13 +9,11 @@
     services.navidrome = {
       enable = true;
       group = lib.mkDefault "media";
-      openFirewall = lib.mkDefault false;
-      settings = {
-        Address = lib.mkDefault "127.0.0.1";
-        Port = lib.mkDefault 4533;
-        EnableInsightsCollector = lib.mkDefault false;
-      };
     };
+
+    # Suppress upstream tmpfiles `d` rule for MusicFolder so systemd-tmpfiles-setup never
+    # creates a shadow rootfs directory or 0700 folder before a nofail NAS mount comes up.
+    systemd.tmpfiles.settings.navidromeDirs = lib.mkForce {};
 
     systemd.services.navidrome.unitConfig.RequiresMountsFor =
       lib.mkIf (config.services.navidrome.settings ? MusicFolder) [

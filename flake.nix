@@ -107,6 +107,11 @@
       url = "github:callifo/fronius_modbus";
       flake = false;
     };
+
+    private = {
+      url = "git+ssh://git@github.com/toasterw/nix-private.git";
+      flake = false;
+    };
   };
 
   outputs = inputs:

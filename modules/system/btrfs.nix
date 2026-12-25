@@ -5,6 +5,8 @@
     config,
     ...
   }: {
+    key = "flake.modules.nixos.btrfs";
+
     options = {
       btrfs.swapSizeMiB = lib.mkOption {
         type = lib.types.int;
@@ -36,6 +38,13 @@
     };
 
     config = {
+      assertions = [
+        {
+          assertion = config.fileSystems ? "/swap";
+          message = "btrfs module requires a /swap mountpoint in fileSystems for /swap/swapfile.";
+        }
+      ];
+
       environment.systemPackages = [
         pkgs.compsize
       ];
