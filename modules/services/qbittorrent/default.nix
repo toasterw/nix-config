@@ -19,21 +19,6 @@
       && config.protonvpn.portForwarding.enable
       && config.protonvpn.portForwarding.qbittorrentSync.enable;
 
-    syncPortScript = pkgs.writeShellScript "qbittorrent-sync-port" ''
-      wg_unit=${lib.escapeShellArg "wg-quick-${config.protonvpn.interfaceName}.service"}
-      if ! ${pkgs.systemd}/bin/systemctl is-active --quiet "$wg_unit"; then
-        exit 0
-      fi
-      qbt_url=${lib.escapeShellArg "http://127.0.0.1:${toString webuiPort}"}
-      for _ in $(${pkgs.coreutils}/bin/seq 1 15); do
-        if ${pkgs.curl}/bin/curl -fsS --max-time 1 "$qbt_url/api/v2/app/version" >/dev/null 2>&1; then
-          break
-        fi
-        ${pkgs.coreutils}/bin/sleep 1
-      done
-      exec ${pkgs.systemd}/bin/systemctl start --no-block protonvpn-port-forward.service
-    '';
-
     effectiveVpnInterface =
       if cfg.vpnInterface != null
       then cfg.vpnInterface
@@ -118,11 +103,9 @@
         systemd.services.qbittorrent = {
           after = lib.optional (effectiveBindToUnit != null) effectiveBindToUnit;
           bindsTo = lib.optional (effectiveBindToUnit != null) effectiveBindToUnit;
-          serviceConfig = {
-            UMask = lib.mkForce "0002";
-            # Run privileged (+) so systemctl has AF_UNIX and permissions to trigger port sync.
-            ExecStartPost = lib.mkIf qbtPortSyncEnabled ["-+${syncPortScript}"];
-          };
+          # Port sync is driven solely by protonvpn-port-forward.timer; triggering it from
+          # ExecStartPost enqueued a job during container boot and blocked READY=1.
+          serviceConfig.UMask = lib.mkForce "0002";
         };
       }
       (lib.optionalAttrs hasProtonVpnModule {

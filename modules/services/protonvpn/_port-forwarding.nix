@@ -14,6 +14,10 @@
     fi
   '';
 in {
+  # NOTE: This job must never be enqueued during boot. A hanging oneshot in the boot job queue
+  # prevents systemd from sending READY=1, so systemd-nspawn containers (Type=notify) hit
+  # TimeoutStartSec and get killed/restarted in a loop. The timer below (OnActiveSec=5s after
+  # the tunnel is up) is the only startup trigger, and natpmpc is bounded by `timeout`.
   options.protonvpn.portForwarding = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -83,6 +87,7 @@ in {
 
       serviceConfig = {
         Type = "oneshot";
+        TimeoutStartSec = "30s";
         RuntimeDirectory = "protonvpn";
         RuntimeDirectoryPreserve = true;
         CapabilityBoundingSet = ["CAP_NET_ADMIN"];
@@ -98,8 +103,15 @@ in {
         lifetime=${toString pf.leaseDuration}
         port_file=${lib.escapeShellArg pf.portFile}
 
-        udp_out=$(natpmpc -a 1 0 udp "$lifetime" -g "$gateway")
-        tcp_out=$(natpmpc -a 1 0 tcp "$lifetime" -g "$gateway")
+        # natpmpc retries with exponential backoff for ~2 minutes when the gateway is silent.
+        if ! udp_out=$(timeout 10 natpmpc -a 1 0 udp "$lifetime" -g "$gateway"); then
+          echo "protonvpn-port-forward: no NAT-PMP reply from $gateway (UDP); is the tunnel up and was the Proton config generated with NAT-PMP on a P2P server?" >&2
+          exit 1
+        fi
+        if ! tcp_out=$(timeout 10 natpmpc -a 1 0 tcp "$lifetime" -g "$gateway"); then
+          echo "protonvpn-port-forward: no NAT-PMP reply from $gateway (TCP)" >&2
+          exit 1
+        fi
 
         udp_port=$(printf '%s\n' "$udp_out" | awk '/^Mapped public port [0-9]+ protocol / { print $4; exit }')
         tcp_port=$(printf '%s\n' "$tcp_out" | awk '/^Mapped public port [0-9]+ protocol / { print $4; exit }')
@@ -167,10 +179,8 @@ in {
       };
     };
 
-    # Repopulate the dynamic forwarded_ports set whenever nftables starts/restarts or reloads vpn-killswitch.
-    systemd.services.nftables.serviceConfig = {
-      ExecStartPost = lib.mkAfter ["-${reloadPortForward}"];
-      ExecReload = lib.mkAfter ["-${reloadPortForward}"];
-    };
+    # Repopulate the dynamic forwarded_ports set when vpn-killswitch is reloaded at runtime.
+    # (No ExecStartPost: nftables starts during boot, and the timer repopulates within 5-45s.)
+    systemd.services.nftables.serviceConfig.ExecReload = lib.mkAfter ["-${reloadPortForward}"];
   };
 }

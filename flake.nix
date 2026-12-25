@@ -2,8 +2,6 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
-    # Temporary pin for Immich 4.0.1 (PR #603364 + #605679, merged to master) until it hits nixos-26.11.
-    nixpkgs-immich.url = "github:NixOS/nixpkgs/023fba1950b9f4cfeba59b9e97184c55d8348c64";
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin/master";
       inputs.nixpkgs.follows = "nixpkgs";

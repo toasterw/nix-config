@@ -2,6 +2,7 @@
   flake.modules.nixos.podman = {
     lib,
     config,
+    utils,
     ...
   }: let
     cfg = config.podman;
@@ -153,9 +154,10 @@
         enable = true;
         dockerCompat = true;
         dockerSocket.enable = true;
-        # Disabled because `podman system prune -f` deletes unused custom networks (e.g. pterodactyl_nw)
-        # and stopped game containers; weekly image-only pruning is handled by podman-image-prune below.
-        autoPrune.enable = lib.mkDefault false;
+        # Reuse upstream's valid podman-prune.timer (disabling autoPrune leaves an empty,
+        # invalid [Timer] unit in nixpkgs), while overriding ExecStart below to prune images only
+        # so unused custom networks (e.g. pterodactyl_nw) and stopped containers are preserved.
+        autoPrune.enable = lib.mkDefault true;
         defaultNetwork.settings.dns_enabled = lib.mkDefault true;
         # Upstream opens TCP/UDP 53 when true, which would expose host DNS (Pi-hole *:53) to containers;
         # Netavark DNATs container port-53 queries to dns_bind_port before INPUT, so only dns_bind_port is needed.
@@ -169,24 +171,19 @@
         registries.settings.unqualified-search-registries = lib.mkDefault ["docker.io"];
       };
 
-      systemd.services.podman-image-prune = {
-        description = "Prune unused Podman images";
-        restartIfChanged = false;
-        unitConfig.X-StopOnRemoval = false;
-        serviceConfig = {
-          Type = "oneshot";
-          ExecStart = "${lib.getExe config.virtualisation.podman.package} image prune -f";
-        };
-      };
-
-      systemd.timers.podman-image-prune = {
-        description = "Weekly Podman image prune timer";
-        wantedBy = ["timers.target"];
-        timerConfig = {
-          OnCalendar = "weekly";
-          Persistent = true;
-          RandomizedDelaySec = "1h";
-        };
+      systemd.services.podman-prune = {
+        description = lib.mkForce "Prune unused Podman images";
+        serviceConfig.ExecStart = lib.mkForce (
+          utils.escapeSystemdExecArgs (
+            [
+              (lib.getExe config.virtualisation.podman.package)
+              "image"
+              "prune"
+              "-f"
+            ]
+            ++ config.virtualisation.podman.autoPrune.flags
+          )
+        );
       };
 
       networking.firewall = lib.mkMerge [
