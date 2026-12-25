@@ -188,11 +188,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798150565,
-        "narHash": "sha256-K8PGSVT/w3OM6wmyOFKyj1pTgZg0A5qu+BGww6w4NLg=",
+        "lastModified": 1798229272,
+        "narHash": "sha256-LHPuxF5EYRfDCjc2b4OrPnOTMway3GSRKboYf6JRkQU=",
         "owner": "kopuz-org",
         "repo": "kopuz",
-        "rev": "a846a9f67bce7aff65ad41e8453d435d2b55c1f5",
+        "rev": "b17f013869c2dc0cdf41466fe06b64f8febb3f33",
         "type": "github"
       },
       "original": {
@@ -299,11 +299,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797826446,
-        "narHash": "sha256-bjlMT9OEv7hTEyyW58gW1uUUFSHbxh/V5RNDr50MfVw=",
+        "lastModified": 1798221530,
+        "narHash": "sha256-3F4XxyfwtBX5C6ZOpkOx0mJPeWGlezrLqaQdBNxfeGI=",
         "owner": "nix-community",
         "repo": "nixos-apple-silicon",
-        "rev": "8b7294c0160810bd70cc1e49f025a51ea133fe24",
+        "rev": "e5d94979fb391482fa77bfc644cd4ead7cf256e8",
         "type": "github"
       },
       "original": {
