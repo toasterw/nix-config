@@ -1,16 +1,11 @@
 {
   flake.modules.nixos.iperf3 = {
     lib,
-    config,
     ...
-  }: let
-    cfg = config.services.iperf3;
-  in {
+  }: {
     services.iperf3 = {
       enable = true;
       openFirewall = lib.mkDefault true;
     };
-
-    networking.firewall.allowedUDPPorts = lib.mkIf cfg.openFirewall [cfg.port];
   };
 }

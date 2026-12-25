@@ -16,6 +16,7 @@
 
         cachyos-eac
         coolercontrol
+        iperf3
         ly
         mangowm
         sunshine
