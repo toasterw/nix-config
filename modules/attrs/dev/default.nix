@@ -1,6 +1,7 @@
 {config, ...}: let
   mkDevPackages = pkgs:
     with pkgs; [
+      age
       alejandra
       antigravity-cli
       antigravity-ide
@@ -8,6 +9,8 @@
       jdk25
       nixd
       python3
+      sops
+      ssh-to-age
     ];
 in {
   flake.modules.nixos.dev = {pkgs, ...}: {
