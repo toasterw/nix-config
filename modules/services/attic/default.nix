@@ -303,7 +303,7 @@
             XDG_CACHE_HOME = "/var/cache/attic-prebuild";
           };
           serviceConfig = {
-            Type = "oneshot";
+            Type = "exec";
             DynamicUser = true;
             User = "attic-prebuild";
             NoNewPrivileges = true;
