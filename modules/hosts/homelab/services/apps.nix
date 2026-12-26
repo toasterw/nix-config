@@ -23,6 +23,7 @@
       25565
       25566
       25567
+      25568
       30000
     ];
     gamePortSet = "{ ${lib.concatMapStringsSep ", " toString gamePorts} }";
