@@ -49,6 +49,8 @@ in
     vendorHash = "sha256-vCohpqBA0kBo2LHq68oQxP1MmFA+uggFSCrlsoTQrrI=";
 
     postInstall = ''
+      substituteInPlace $out/share/php/${finalAttrs.pname}/config/app.php \
+        --replace-fail "'version' => 'canary'," "'version' => '${finalAttrs.version}',"
       cp -r --no-preserve=mode ${frontend}/. \
         $out/share/php/${finalAttrs.pname}/public/
     '';

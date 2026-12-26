@@ -99,7 +99,17 @@ in {
       # Avoid nightly full-store hardlink scans on ZFS (nvme/nix already has ZFS compression).
       optimise.automatic = false;
       registry.nixpkgs.flake = inputs.nixpkgs-stable;
+      gc = {
+        automatic = true;
+        dates = "daily";
+        # Generation pruning is handled in nix-gc.preStart; collect all unrooted store paths here.
+        options = "";
+      };
     };
+
+    systemd.services.nix-gc.preStart = ''
+      ${config.nix.package}/bin/nix-env -p /nix/var/nix/profiles/system --delete-generations +4
+    '';
 
     services.postgresql.package = pkgs.postgresql_19;
 

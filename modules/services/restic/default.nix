@@ -166,6 +166,15 @@
             description = "Target mountpoints that must be mounted before this local backup runs.";
           };
 
+          checkOpts = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [
+              "--with-cache"
+              "--read-data-subset=1%"
+            ];
+            description = "Flags passed to `restic check` after each local backup (empty list disables checks).";
+          };
+
           timerConfig = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
             default = {
@@ -222,6 +231,21 @@
             description = "Mountpoints that must be mounted before this R2 backup runs.";
           };
 
+          checkOpts = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [
+              "--with-cache"
+            ];
+            description = "Flags passed to `restic check` after each R2 backup (metadata-only by default to avoid excess S3 reads).";
+          };
+
+          limitUpload = lib.mkOption {
+            type = lib.types.nullOr lib.types.ints.positive;
+            default = null;
+            example = 61035;
+            description = "Optional maximum upload rate in KiB/s passed via `--limit-upload`.";
+          };
+
           timerConfig = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
             default = {
@@ -247,6 +271,7 @@
         paths = lib.unique basePaths;
         exclude = lib.unique (repo.exclude ++ repo.extraExclude);
         pruneOpts = repo.pruneOpts;
+        checkOpts = backend.checkOpts;
         timerConfig = backend.timerConfig;
       }
       // lib.optionalAttrs repo.includeAutoPaths {
@@ -285,6 +310,9 @@
               }
               // lib.optionalAttrs (repo.r2.repositoryFile != null) {
                 repositoryFile = repo.r2.repositoryFile;
+              }
+              // lib.optionalAttrs (repo.r2.limitUpload != null) {
+                extraBackupArgs = ["--limit-upload" (toString repo.r2.limitUpload)];
               }
             );
           }
@@ -366,7 +394,7 @@
       # Dump PostgreSQL and MariaDB/MySQL databases at 01:15 daily before Restic runs.
       services.postgresqlBackup = lib.mkIf config.services.postgresql.enable {
         enable = lib.mkDefault true;
-        compression = lib.mkDefault "zstd";
+        compression = lib.mkDefault "none";
       };
 
       services.mysqlBackup = lib.mkIf (config.services.mysql.enable && config.services.mysqlBackup.databases != []) {

@@ -175,6 +175,7 @@
           r2 = lib.mkIf (hasSecret resticHomelabPasswordSecret && hasSecret "restic/homelab-r2-env") {
             passwordFile = config.sops.secrets.${resticHomelabPasswordSecret}.path;
             environmentFile = config.sops.secrets."restic/homelab-r2-env".path;
+            limitUpload = 40000;
             timerConfig = {
               OnCalendar = "03:00";
               RandomizedDelaySec = "30m";
@@ -199,6 +200,7 @@
           r2 = lib.mkIf (hasSecret resticImmichPasswordSecret && hasSecret "restic/immich-r2-env") {
             passwordFile = config.sops.secrets.${resticImmichPasswordSecret}.path;
             environmentFile = config.sops.secrets."restic/immich-r2-env".path;
+            limitUpload = 40000;
             timerConfig = {
               OnCalendar = "03:30";
               RandomizedDelaySec = "30m";
