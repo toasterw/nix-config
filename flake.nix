@@ -42,6 +42,11 @@
       flake = false;
     };
 
+    ladybird-pr = {
+      url = "github:nixos/nixpkgs/pull/584562/head";
+      flake = false;
+    };
+
     kopuz = {
       url = "github:kopuz-org/kopuz";
       inputs.crane.follows = "crane";

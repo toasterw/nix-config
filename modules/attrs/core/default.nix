@@ -22,6 +22,8 @@ in {
       zsh
     ];
 
+    documentation.doc.enable = false;
+
     environment.systemPackages = mkCommonPackages pkgs;
   };
 

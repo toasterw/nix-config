@@ -1,15 +1,15 @@
-{config, ...}: let
-  mkCommonPackages = pkgs:
-    with pkgs; [
-      ffmpeg-full
-      mpv
-    ];
-in {
+{
+  config,
+  inputs,
+  ...
+}: {
   flake.modules.nixos.desktop = {
     pkgs,
     lib,
     ...
-  }: {
+  }: let
+    ladybird = pkgs.callPackage "${inputs.ladybird-pr}/pkgs/by-name/la/ladybird/package.nix" {};
+  in {
     imports = with config.flake.modules.nixos; [
       core
 
@@ -32,16 +32,17 @@ in {
     ];
 
     environment.systemPackages =
-      mkCommonPackages pkgs
-      ++ (with pkgs; [
-        bubblewrap
-        jellyfin-mpv-shim
+      [
+        pkgs.bubblewrap
+        pkgs.ffmpeg-full
+        pkgs.jellyfin-mpv-shim
         ladybird
-        libreoffice-qt
-        losslesscut
-        moonlight-qt
-        obsidian
-      ])
+        pkgs.libreoffice-qt
+        pkgs.losslesscut
+        pkgs.moonlight-qt
+        pkgs.mpv
+        pkgs.obsidian
+      ]
       ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
         pkgs.nvtop
       ];
@@ -59,7 +60,10 @@ in {
       localsend
     ];
 
-    environment.systemPackages = mkCommonPackages pkgs;
+    environment.systemPackages = with pkgs; [
+      ffmpeg-full
+      mpv
+    ];
 
     homebrew.casks = [
       "moonlight"
