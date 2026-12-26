@@ -272,11 +272,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797212449,
-        "narHash": "sha256-hjiLpGYkZomOLbvTO3o+3zAmhW+Xa4Lk0ep0QPKPpPk=",
+        "lastModified": 1798250451,
+        "narHash": "sha256-zGEFP1Ze9MKfoTMeJQTPCfymB2TxzFyhmWkSyTsNkS8=",
         "owner": "toasterw",
         "repo": "mango",
-        "rev": "5bd309c8eebd1696cec8933fdf0301fd59441550",
+        "rev": "4aa2ecb55759b2800a366911cc5addafaae72122",
         "type": "github"
       },
       "original": {
