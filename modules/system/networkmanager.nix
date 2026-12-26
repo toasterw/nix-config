@@ -13,7 +13,7 @@
       systemd.services.NetworkManager-wait-online.enable = false;
     };
 
-    boot.kernelModules = [ "tcp_bbr" ];
+    boot.kernelModules = ["tcp_bbr"];
 
     boot.kernel.sysctl = {
       "net.core.default_qdisc" = "fq";
