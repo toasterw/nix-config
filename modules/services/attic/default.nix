@@ -105,6 +105,12 @@
           description = "Maximum parallel upload jobs (-j) passed to `attic push`.";
         };
 
+        ignoreUpstreamCacheFilter = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Pass `--ignore-upstream-cache-filter` to `attic push` so paths already signed by upstream caches (e.g. cache.nixos.org) are also stored in Attic.";
+        };
+
         extraBuildArgs = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [
@@ -249,6 +255,12 @@
             "--cores"
             (toString cfg.prebuild.cores)
           ];
+        pushArgs =
+          [
+            "-j"
+            (toString cfg.prebuild.pushJobs)
+          ]
+          ++ lib.optional cfg.prebuild.ignoreUpstreamCacheFilter "--ignore-upstream-cache-filter";
       in {
         assertions = [
           {
@@ -327,8 +339,8 @@
             RuntimeDirectoryMode = "0700";
             CacheDirectory = "attic-prebuild";
             CacheDirectoryMode = "0700";
-            StateDirectory = lib.mkIf autoUpdateCfg.enable "attic-prebuild";
-            StateDirectoryMode = lib.mkIf autoUpdateCfg.enable "0700";
+            StateDirectory = "attic-prebuild";
+            StateDirectoryMode = "0700";
             Nice = 19;
             IOSchedulingClass = "idle";
             CPUWeight = 10;
@@ -407,14 +419,19 @@
               ''
             }
 
+            roots_dir="/var/lib/attic-prebuild/roots"
+            mkdir -p "$roots_dir"
+
             before_store="/run/attic-prebuild/store-before.txt"
             after_store="/run/attic-prebuild/store-after.txt"
 
             failed=0
             for attr in ${lib.escapeShellArgs cfg.prebuild.targets}; do
+              safe_attr="''${attr//[^a-zA-Z0-9._-]/_}"
+              out_link="$roots_dir/$safe_attr"
               LC_ALL=C ls -1 /nix/store > "$before_store"
               echo "==> Building $flake_ref#$attr"
-              if ! out_str="$(nix build ${lib.escapeShellArgs buildArgs} --no-link --print-out-paths "$flake_ref#$attr")"; then
+              if ! out_str="$(nix build ${lib.escapeShellArgs buildArgs} --out-link "$out_link" --print-out-paths "$flake_ref#$attr")"; then
                 echo "ERROR: build failed for $attr" >&2
                 failed=1
                 LC_ALL=C ls -1 /nix/store > "$after_store"
@@ -429,7 +446,7 @@
                 if [ "''${#new_paths[@]}" -gt 0 ]; then
                   echo "==> Pushing ''${#new_paths[@]} partial build output(s) from $attr to local:${cfg.prebuild.cache}"
                   for ((i = 0; i < ''${#new_paths[@]}; i += 200)); do
-                    attic push -j ${toString cfg.prebuild.pushJobs} ${lib.escapeShellArg "local:${cfg.prebuild.cache}"} "''${new_paths[@]:i:200}" || \
+                    attic push ${lib.escapeShellArgs pushArgs} ${lib.escapeShellArg "local:${cfg.prebuild.cache}"} "''${new_paths[@]:i:200}" || \
                       echo "WARN: partial push batch failed for $attr" >&2
                   done
                 fi
@@ -442,7 +459,7 @@
                 continue
               fi
               echo "==> Pushing ''${#outs[@]} output(s) to local:${cfg.prebuild.cache}"
-              if ! attic push -j ${toString cfg.prebuild.pushJobs} ${lib.escapeShellArg "local:${cfg.prebuild.cache}"} "''${outs[@]}"; then
+              if ! attic push ${lib.escapeShellArgs pushArgs} ${lib.escapeShellArg "local:${cfg.prebuild.cache}"} "''${outs[@]}"; then
                 echo "ERROR: push failed for $attr" >&2
                 failed=1
               fi

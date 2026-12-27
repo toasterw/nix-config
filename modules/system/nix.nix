@@ -7,7 +7,7 @@
       "flakes"
     ];
     extra-substituters = [
-      "https://cache.toaster.nz/homelab"
+      "https://cache.toaster.nz/homelab?priority=30"
       "https://nix-community.cachix.org"
     ];
     extra-trusted-public-keys = [

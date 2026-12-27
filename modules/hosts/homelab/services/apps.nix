@@ -138,6 +138,7 @@
         dates = "10:00";
         cores = 6;
         pushJobs = 4;
+        ignoreUpstreamCacheFilter = true;
         targets = [
           "nixosConfigurations.nixos.config.system.build.toplevel"
           "nixosConfigurations.asahi.config.system.build.toplevel"
