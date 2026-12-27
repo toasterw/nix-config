@@ -37,7 +37,6 @@
         pkgs.ffmpeg-full
         pkgs.jellyfin-mpv-shim
         ladybird
-        pkgs.libreoffice-qt
         pkgs.losslesscut
         pkgs.moonlight-qt
         pkgs.mpv
