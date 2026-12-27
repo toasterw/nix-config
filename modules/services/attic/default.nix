@@ -109,11 +109,9 @@
           type = lib.types.listOf lib.types.str;
           default = [
             "--refresh"
+            "--keep-going"
             "--max-jobs"
             "2"
-            "--option"
-            "max-substitution-jobs"
-            "4"
           ];
           description = "Extra flags passed to `nix build` for each pre-build target.";
         };
@@ -269,6 +267,7 @@
           settings = {
             min-free = lib.mkDefault (10 * 1024 * 1024 * 1024);
             max-free = lib.mkDefault (30 * 1024 * 1024 * 1024);
+            max-substitution-jobs = lib.mkDefault 4;
           };
           gc = {
             automatic = lib.mkDefault true;
@@ -408,12 +407,32 @@
               ''
             }
 
+            before_store="/run/attic-prebuild/store-before.txt"
+            after_store="/run/attic-prebuild/store-after.txt"
+
             failed=0
             for attr in ${lib.escapeShellArgs cfg.prebuild.targets}; do
+              LC_ALL=C ls -1 /nix/store > "$before_store"
               echo "==> Building $flake_ref#$attr"
               if ! out_str="$(nix build ${lib.escapeShellArgs buildArgs} --no-link --print-out-paths "$flake_ref#$attr")"; then
                 echo "ERROR: build failed for $attr" >&2
                 failed=1
+                LC_ALL=C ls -1 /nix/store > "$after_store"
+                new_paths=()
+                while IFS= read -r entry; do
+                  case "$entry" in
+                    ""|.*|*.drv|*.lock|*.chroot|*.check) continue ;;
+                  esac
+                  p="/nix/store/$entry"
+                  [ -e "$p" ] && new_paths+=("$p")
+                done < <(LC_ALL=C comm -13 "$before_store" "$after_store")
+                if [ "''${#new_paths[@]}" -gt 0 ]; then
+                  echo "==> Pushing ''${#new_paths[@]} partial build output(s) from $attr to local:${cfg.prebuild.cache}"
+                  for ((i = 0; i < ''${#new_paths[@]}; i += 200)); do
+                    attic push -j ${toString cfg.prebuild.pushJobs} ${lib.escapeShellArg "local:${cfg.prebuild.cache}"} "''${new_paths[@]:i:200}" || \
+                      echo "WARN: partial push batch failed for $attr" >&2
+                  done
+                fi
                 continue
               fi
               mapfile -t outs <<< "$out_str"
