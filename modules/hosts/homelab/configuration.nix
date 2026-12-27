@@ -85,6 +85,8 @@ in {
       "video=1024x768@60"
     ];
 
+    powerManagement.cpuFreqGovernor = "performance";
+
     # Enable advise-mode shmem THP (used by JVM game servers with -XX:+UseTransparentHugePages)
     # and enforce setgid + POSIX default ACLs on media/storage so NFS all_squash writes inherit media rwx.
     systemd.tmpfiles.rules = [
