@@ -24,11 +24,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798259722,
-        "narHash": "sha256-F5t5WysnEYuFAxNl+McjAjJ8HzYVdjZzoRUoTgG6FkM=",
+        "lastModified": 1798693141,
+        "narHash": "sha256-ZL3xbP0B5f4upYfgwTGACD3PGqAJCfQUqlu0dIdYMqU=",
         "owner": "toasterw",
         "repo": "cachyos-eac-flake",
-        "rev": "de4f7ef492d8eb348ab754819711584256a04bca",
+        "rev": "6721053ae7d24d62fa12e69565c16085322b28f4",
         "type": "github"
       },
       "original": {
@@ -39,11 +39,11 @@
     },
     "crane": {
       "locked": {
-        "lastModified": 1797626930,
-        "narHash": "sha256-nyuiKlVSUR0uSPxoChkjRiOyr9zib9OAqIDFeCLYntU=",
+        "lastModified": 1798606803,
+        "narHash": "sha256-r7jU7z5o2wDXeO22PmBfFRp/z1HHUij20sVSKat+RNI=",
         "owner": "ipetkov",
         "repo": "crane",
-        "rev": "d34be037e76a38deabf3b0e5605781e667f806f0",
+        "rev": "4686550ff7a79ed02bde8837276354f25a9a88fd",
         "type": "github"
       },
       "original": {
@@ -188,11 +188,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798319803,
-        "narHash": "sha256-gA20AUZJKnKYZjOMb8z9WmVLG5jIwP8/Ivb3dcirHn8=",
+        "lastModified": 1798701409,
+        "narHash": "sha256-aGgvZD4OubMP3+Y+A3FWXTo5YULzQc+qHhW3HqDqWAY=",
         "owner": "kopuz-org",
         "repo": "kopuz",
-        "rev": "492f22b036cba8826a06ddf735ad04164b7b58ad",
+        "rev": "6f0116e1a3ed368c4243d5e3d0ae6449a6a5a91b",
         "type": "github"
       },
       "original": {
@@ -292,11 +292,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798120042,
-        "narHash": "sha256-OF24AGNBAzo46raRPbYagAlIXutoG8zq9kwn0zvukt0=",
+        "lastModified": 1798434492,
+        "narHash": "sha256-A9vMSKKByiVxMSOTF5G2j41/QRfhVa3Vaa6WtvkOmMc=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "01dde221faa09bec1d8a34520c7dfba645eacb13",
+        "rev": "2f904fcb274fc2a2e3b297779c995e099ec3375e",
         "type": "github"
       },
       "original": {
@@ -331,11 +331,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1798133650,
-        "narHash": "sha256-2rvXFYkA23euPm2t5DRYd3QPDFRqZ29gRciOCJCUpuU=",
+        "lastModified": 1798585937,
+        "narHash": "sha256-cFFBlN1oB3vUYCTO5xXnLITRXejvLt/Nu7qx63hJFRs=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "rev": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
         "type": "github"
       },
       "original": {
@@ -347,11 +347,11 @@
     },
     "nixpkgs-stable": {
       "locked": {
-        "lastModified": 1797992934,
-        "narHash": "sha256-87L3IbZXHiTMm++tTFFuX8MmiGxnsxYRj16TOZ4z6iw=",
+        "lastModified": 1798627441,
+        "narHash": "sha256-uL+VwtefSFGHFkQv2/jqwzHQB7WsnK2KZAVAA5dggV8=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "a70507a5bf7d2cf17e49402ec3da4471a4d2867d",
+        "rev": "02a9f7a576edafdffba565cbfd9fabf5996e88f6",
         "type": "github"
       },
       "original": {
@@ -364,11 +364,11 @@
     "nvidia-vaapi-driver-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1798057082,
-        "narHash": "sha256-S9UjD5VDXRwmKkzyX5BMX61S+rQ3NndaiyHKKfTSM8Y=",
+        "lastModified": 1798403014,
+        "narHash": "sha256-ZSG9i2VzSu+wr7USZ8wNt9PmINJ1/U/xQIZWv/Y+XEw=",
         "owner": "elFarto",
         "repo": "nvidia-vaapi-driver",
-        "rev": "c6c4959c51d8840e975ab24d0dd7730f5598e94b",
+        "rev": "c5733e1bfee3196a030acf4db25029d790852b84",
         "type": "github"
       },
       "original": {
@@ -404,11 +404,11 @@
     "private": {
       "flake": false,
       "locked": {
-        "lastModified": 1798188487,
-        "narHash": "sha256-2at4IfQhNNcou/FHL3/+Ifw5QsYgGMbn67Jtwoz8yiA=",
+        "lastModified": 1798667391,
+        "narHash": "sha256-tGCYfQxQnpYKZI6rpn2EBJ22l+qXj1R+1Z7kQ9D3cx4=",
         "ref": "refs/heads/main",
-        "rev": "62afb6a3852998d14720037b9a73eec4a274b8be",
-        "revCount": 2,
+        "rev": "2e5a8f27a41e2a0687024839f83baf2aeed38b46",
+        "revCount": 3,
         "type": "git",
         "url": "ssh://git@github.com/toasterw/nix-private.git"
       },
@@ -470,11 +470,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798273644,
-        "narHash": "sha256-oU9IMC79Amgv5Jl6PtP6srMdS56c/ApC9rKzVBIEIxg=",
+        "lastModified": 1798708126,
+        "narHash": "sha256-sT3h7y+LNJZb9RojEr6/eHUKUxtVo3RShpQ3IQosz60=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "88bc42d9c5909c2ef279c8231f6f128805dae3a8",
+        "rev": "a1f0647af3cee99ebb5588c72b326ec46437bd9f",
         "type": "github"
       },
       "original": {
@@ -545,11 +545,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798166264,
-        "narHash": "sha256-bdUSluiFW641w+kz+KPA7kbCQJuRvoRh4zcdx2WLr+4=",
+        "lastModified": 1798693279,
+        "narHash": "sha256-iQcUYsNuF3mT8VbXNl1j4ZkbWvcxYzHEzHy0FPS07rU=",
         "owner": "nix-community",
         "repo": "nix-wrapper-modules",
-        "rev": "7689a824420d36f24e1c1c444951486f3cbd14ef",
+        "rev": "8bc916c2bda85649f10ea5eb27b718bd44b6f736",
         "type": "github"
       },
       "original": {
