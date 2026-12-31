@@ -188,11 +188,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798701409,
-        "narHash": "sha256-aGgvZD4OubMP3+Y+A3FWXTo5YULzQc+qHhW3HqDqWAY=",
+        "lastModified": 1798735263,
+        "narHash": "sha256-yNuVcGO2T8RSVLdv75tRQSI16R/p4N57NB1U/ls3PPE=",
         "owner": "kopuz-org",
         "repo": "kopuz",
-        "rev": "6f0116e1a3ed368c4243d5e3d0ae6449a6a5a91b",
+        "rev": "67f0b7c684bad40923085d1e05f938ee9b331abb",
         "type": "github"
       },
       "original": {
@@ -347,11 +347,11 @@
     },
     "nixpkgs-stable": {
       "locked": {
-        "lastModified": 1798627441,
-        "narHash": "sha256-uL+VwtefSFGHFkQv2/jqwzHQB7WsnK2KZAVAA5dggV8=",
+        "lastModified": 1798703951,
+        "narHash": "sha256-nQAwnpTmcUIDa69zhFZA75nCjxIBDa08l4Eq1ZQAhQ0=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "02a9f7a576edafdffba565cbfd9fabf5996e88f6",
+        "rev": "32495c760d5d963a175b0048d9447612acc3574f",
         "type": "github"
       },
       "original": {
