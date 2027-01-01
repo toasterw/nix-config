@@ -32,6 +32,7 @@
               then lib.mkForce false
               else true;
             configurationLimit = lib.mkDefault 15;
+            consoleMode = "auto";
           };
 
           efi.canTouchEfiVariables = lib.mkDefault true;
