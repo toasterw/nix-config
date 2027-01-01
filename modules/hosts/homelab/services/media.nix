@@ -1,6 +1,7 @@
 {
   flake.modules.nixos."hosts/homelab" = {
     config,
+    pkgs,
     vars,
     ...
   }: let
@@ -9,10 +10,42 @@
       Nice = 10;
       CPUWeight = 20;
     };
+
+    # Pin only spawned ffmpeg transcode processes to CCD 1 without restricting the main media servers.
+    mkCcd1Ffmpeg = ffmpegPkg: let
+      wrapped = pkgs.writeShellScript "ffmpeg-ccd1" ''
+        exec ${pkgs.util-linux}/bin/taskset -c ${vars.ccd1Cpus} ${pkgs.coreutils}/bin/nice -n 10 ${ffmpegPkg}/bin/ffmpeg "$@"
+      '';
+    in
+      pkgs.symlinkJoin {
+        name = "${ffmpegPkg.pname or "ffmpeg"}-ccd1";
+        paths = [ffmpegPkg];
+        postBuild = ''
+          rm "$out/bin/ffmpeg"
+          ln -s ${wrapped} "$out/bin/ffmpeg"
+        '';
+      };
+
+    ccd1NavidromeFfmpeg = mkCcd1Ffmpeg pkgs.ffmpeg-headless;
+    ccd1JellyfinFfmpeg = mkCcd1Ffmpeg pkgs.jellyfin-ffmpeg;
+
+    # Swap the --ffmpeg path in Jellyfin's wrapper script without recompiling Jellyfin.
+    jellyfinWithCcd1Ffmpeg = pkgs.symlinkJoin {
+      name = "jellyfin-${pkgs.jellyfin.version}-ccd1-ffmpeg";
+      paths = [pkgs.jellyfin];
+      postBuild = ''
+        rm "$out/bin/jellyfin"
+        substitute "${pkgs.jellyfin}/bin/jellyfin" "$out/bin/jellyfin" \
+          --replace-fail "${pkgs.jellyfin-ffmpeg}/bin/ffmpeg" "${ccd1JellyfinFfmpeg}/bin/ffmpeg"
+        chmod +x "$out/bin/jellyfin"
+      '';
+      meta.mainProgram = "jellyfin";
+    };
   in {
     sops.secrets."immich/smtp-password".restartUnits = ["immich-server.service"];
 
     services.jellyfin = {
+      package = jellyfinWithCcd1Ffmpeg;
       hardwareAcceleration.type = "qsv";
       transcoding = {
         threadCount = 8;
@@ -26,7 +59,10 @@
       };
     };
 
-    services.navidrome.settings.MusicFolder = "${vars.mediaDir}/music";
+    services.navidrome.settings = {
+      MusicFolder = "${vars.mediaDir}/music";
+      FFmpegPath = "${ccd1NavidromeFfmpeg}/bin/ffmpeg";
+    };
 
     services.immich = {
       mediaLocation = "${vars.immichDir}/library";
@@ -46,10 +82,7 @@
     };
 
     systemd.services = {
-      jellyfin = {
-        unitConfig.RequiresMountsFor = [vars.mediaDir];
-        serviceConfig = backgroundService;
-      };
+      jellyfin.unitConfig.RequiresMountsFor = [vars.mediaDir];
       navidrome.unitConfig.ConditionPathIsMountPoint = vars.mediaDir;
       immich-server.serviceConfig = backgroundService;
       immich-machine-learning.serviceConfig = backgroundService;
