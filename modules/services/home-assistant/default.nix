@@ -4,7 +4,7 @@
     config,
     ...
   }: let
-    configDir = config.services.home-assistant.configDir;
+    inherit (config.services.home-assistant) configDir;
   in {
     services.home-assistant = {
       enable = true;

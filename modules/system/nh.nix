@@ -5,9 +5,7 @@
     ...
   }: let
     primary =
-      if config ? primaryUser
-      then config.primaryUser
-      else config.system.primaryUser or null;
+      config.primaryUser or config.system.primaryUser or null;
   in {
     programs.nh = {
       enable = true;

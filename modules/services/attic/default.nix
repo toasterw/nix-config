@@ -219,7 +219,7 @@
         # Static system user/group so ZFS dataset ownership persists and PostgreSQL peer auth works reliably.
         users.users.${atticCfg.user} = {
           isSystemUser = true;
-          group = atticCfg.group;
+          inherit (atticCfg) group;
         };
         users.groups.${atticCfg.group} = {};
 

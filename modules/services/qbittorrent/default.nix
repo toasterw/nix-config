@@ -1,7 +1,6 @@
 {
   flake.modules.nixos.qbittorrent = {
     lib,
-    pkgs,
     config,
     options,
     ...

@@ -6,7 +6,7 @@
 
       src = pkgs.fetchurl {
         url = "https://github.com/Kopuz-org/kopuz/releases/download/v${version}/Kopuz-SwiftUI_${version}_aarch64.dmg";
-        sha256 = "171345d4df44525830c6e44eeffabe14db1149e79b9b1e3dabf17caadc1b4864";
+        hash = "sha256-FxNF1N9EUlgwxuRO7/q+FNsRSeebmx49q/F8qtwbSGQ=";
       };
 
       nativeBuildInputs = [pkgs._7zz];

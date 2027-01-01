@@ -230,11 +230,11 @@
         nameservers = lib.mkForce [];
         wg-quick.interfaces = lib.mkIf (cfg.privateKeyFile != null) {
           ${cfg.interfaceName} = {
-            address = cfg.address;
+            inherit (cfg) address;
             # Configure DNS via resolvectl in postUp when systemd-resolved is active
             # to avoid openresolv/resolvconf signature mismatches on stub-resolv.conf.
             dns = lib.mkIf (!config.services.resolved.enable) cfg.dns;
-            privateKeyFile = cfg.privateKeyFile;
+            inherit (cfg) privateKeyFile;
             # Manage policy routing in postUp/postDown instead of wg-quick's add_default,
             # which runs `sysctl net.ipv4.conf.all.src_valid_mark=1` and fails on read-only
             # /proc/sys inside systemd-nspawn containers.

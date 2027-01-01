@@ -132,7 +132,7 @@
         wireguard.interfaces = lib.mkIf (cfg.privateKeyFile != null) {
           ${cfg.interfaceName} = {
             ips = [cfg.address] ++ lib.optional (cfg.address6 != null) cfg.address6;
-            listenPort = cfg.listenPort;
+            inherit (cfg) listenPort;
             privateKeyFile = toString cfg.privateKeyFile;
             peers = map mkPeer cfg.peers;
           };

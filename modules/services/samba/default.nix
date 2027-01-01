@@ -210,7 +210,7 @@ in {
         lib.genAttrs tm.users (u: {
           description = "Time Machine SMB backup user (${u})";
           isSystemUser = true;
-          group = tm.group;
+          inherit (tm) group;
           home = "/var/empty";
         })
       );

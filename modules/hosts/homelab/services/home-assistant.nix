@@ -4,7 +4,7 @@
     pkgs,
     ...
   }: let
-    configDir = config.services.home-assistant.configDir;
+    inherit (config.services.home-assistant) configDir;
     froniusModbus = pkgs.buildHomeAssistantComponent {
       owner = "callifo";
       domain = "fronius_modbus";

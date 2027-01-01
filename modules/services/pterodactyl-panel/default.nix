@@ -9,7 +9,7 @@
     panelPkg = pkgs.callPackage ./_package.nix {
       src = inputs.pterodactyl-panel-src;
     };
-    php = cfg.package.passthru.php;
+    inherit (cfg.package.passthru) php;
     appDir = "${cfg.package}/share/php/pterodactyl-panel";
     state = cfg.dataDir;
     secretsEnv = "/run/pterodactyl/secrets.env";
@@ -217,7 +217,7 @@
 
       users.users.${cfg.user} = {
         isSystemUser = true;
-        group = cfg.group;
+        inherit (cfg) group;
         extraGroups = [redisCfg.group];
         home = cfg.dataDir;
       };
@@ -310,8 +310,8 @@
       };
 
       services.phpfpm.pools.pterodactyl = {
-        user = cfg.user;
-        group = cfg.group;
+        inherit (cfg) user;
+        inherit (cfg) group;
         phpPackage = php;
         settings = {
           "listen.owner" = config.services.nginx.user;

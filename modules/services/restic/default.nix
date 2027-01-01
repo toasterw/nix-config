@@ -270,9 +270,9 @@
         passwordFile = toString backend.passwordFile;
         paths = lib.unique basePaths;
         exclude = lib.unique (repo.exclude ++ repo.extraExclude);
-        pruneOpts = repo.pruneOpts;
-        checkOpts = backend.checkOpts;
-        timerConfig = backend.timerConfig;
+        inherit (repo) pruneOpts;
+        inherit (backend) checkOpts;
+        inherit (backend) timerConfig;
       }
       // lib.optionalAttrs repo.includeAutoPaths {
         backupPrepareCommand = sqliteBackupScript;
@@ -297,7 +297,7 @@
         name: repo:
           lib.optionalAttrs repo.local.enable {
             "${name}-local" = mkBackupJob repo repo.local {
-              repository = repo.local.repository;
+              inherit (repo.local) repository;
             };
           }
           // lib.optionalAttrs repo.r2.enable {
@@ -306,10 +306,10 @@
                 environmentFile = toString repo.r2.environmentFile;
               }
               // lib.optionalAttrs (repo.r2.repository != null) {
-                repository = repo.r2.repository;
+                inherit (repo.r2) repository;
               }
               // lib.optionalAttrs (repo.r2.repositoryFile != null) {
-                repositoryFile = repo.r2.repositoryFile;
+                inherit (repo.r2) repositoryFile;
               }
               // lib.optionalAttrs (repo.r2.limitUpload != null) {
                 extraBackupArgs = ["--limit-upload" (toString repo.r2.limitUpload)];

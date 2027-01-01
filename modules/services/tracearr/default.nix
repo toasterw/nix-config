@@ -129,7 +129,7 @@ in {
           };
 
           tracearr = {
-            image = cfg.image;
+            inherit (cfg) image;
             dependsOn = [
               "tracearr-db"
               "tracearr-redis"

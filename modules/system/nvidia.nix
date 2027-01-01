@@ -14,7 +14,7 @@
       lib.mkDefault (
         pkgs.sunshine.override {
           cudaSupport = true;
-          cudaPackages = pkgs.cudaPackages;
+          inherit (pkgs) cudaPackages;
         }
       )
     );

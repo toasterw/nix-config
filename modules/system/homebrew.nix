@@ -5,11 +5,7 @@
 }: let
   flakeConfig = config;
 in {
-  flake.modules.darwin.homebrew = {
-    config,
-    lib,
-    ...
-  }: {
+  flake.modules.darwin.homebrew = {config, ...}: {
     key = "flake.modules.darwin.homebrew";
 
     imports = [

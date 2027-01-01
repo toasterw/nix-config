@@ -17,11 +17,7 @@
       package = lib.mkDefault inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.immich;
       host = lib.mkDefault "127.0.0.1";
       mediaLocation = lib.mkDefault "/mnt/immich";
-      accelerationDevices = lib.mkDefault (
-        if hwAccel
-        then ["/dev/dri/renderD128"]
-        else []
-      );
+      accelerationDevices = lib.mkDefault (lib.optionals hwAccel ["/dev/dri/renderD128"]);
     };
 
     # Pin a static UID so ZFS dataset ownership stays stable across rebuilds/reinstalls.
