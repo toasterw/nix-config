@@ -28,7 +28,6 @@
       kopuz
       localsend
       obs
-      tailscale
     ];
 
     environment.systemPackages =
@@ -64,7 +63,6 @@
       localsend
       microsoft-office
       obs
-      tailscale
     ];
 
     environment.systemPackages = with pkgs; [
