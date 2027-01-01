@@ -10,4 +10,10 @@
       ];
     };
   };
+
+  flake.modules.darwin.obs = {pkgs, ...}: {
+    environment.systemPackages = [
+      pkgs.obs-studio
+    ];
+  };
 }

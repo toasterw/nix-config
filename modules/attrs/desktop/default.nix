@@ -52,21 +52,59 @@
       core
 
       fonts
+      gnupg
+      homebrew
       nh
 
+      discord
       fastfetch
+      helium
       kitty
+      kopuz
       localsend
+      microsoft-office
+      obs
+      tailscale
     ];
 
     environment.systemPackages = with pkgs; [
       ffmpeg-full
+      ghostty-bin
+      keka
+      moonlight-qt
       mpv
+      obsidian
     ];
 
-    homebrew.casks = [
-      "moonlight"
-      "obsidian"
+    darwin.disableSparkleUpdates = [
+      "com.aone.keka"
+      "com.kagi.kagimacOS"
+      "com.mitchellh.ghostty"
+      "com.nuebling.mac-mouse-fix"
+      "net.freemacsoft.AppCleaner"
+      "pro.betterdisplay.BetterDisplay"
     ];
+
+    homebrew = {
+      casks = [
+        "appcleaner"
+        "betterdisplay"
+        "bitwarden"
+        "figma"
+        "google-gemini"
+        "iloader"
+        "kde-connect"
+        "krita"
+        "mac-mouse-fix"
+        "macs-fan-control"
+        "orion"
+        "spotify"
+      ];
+
+      masApps = {
+        "Infuse" = 1136220934;
+        "WireGuard" = 1451685025;
+      };
+    };
   };
 }

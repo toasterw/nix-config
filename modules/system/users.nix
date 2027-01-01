@@ -42,7 +42,7 @@
     options.users.users = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submodule ({name, ...}: {
-          config.home = lib.mkIf (name != "root") (lib.mkDefault "/Users/${name}");
+          config.home = lib.mkIf (name != "root" && !lib.hasPrefix "_" name) (lib.mkDefault "/Users/${name}");
         })
       );
     };

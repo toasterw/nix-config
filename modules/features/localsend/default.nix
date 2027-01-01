@@ -6,9 +6,9 @@
     };
   };
 
-  flake.modules.darwin.localsend = {
-    homebrew.casks = [
-      "localsend"
+  flake.modules.darwin.localsend = {pkgs, ...}: {
+    environment.systemPackages = [
+      pkgs.localsend
     ];
   };
 }

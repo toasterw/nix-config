@@ -1,4 +1,6 @@
-{
+{config, ...}: let
+  flakeConfig = config;
+in {
   flake.modules.nixos.tailscale = {
     lib,
     config,
@@ -27,5 +29,19 @@
         "TS_DEBUG_FIREWALL_MODE=nftables"
       ];
     };
+  };
+
+  flake.modules.darwin.tailscale = {
+    imports = [
+      flakeConfig.flake.modules.darwin.homebrew
+    ];
+
+    homebrew.casks = [
+      "tailscale-app"
+    ];
+
+    darwin.disableSparkleUpdates = [
+      "io.tailscale.ipn.macsys"
+    ];
   };
 }

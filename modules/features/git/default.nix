@@ -43,6 +43,7 @@ in {
   flake.modules.darwin.git = {
     pkgs,
     lib,
+    config,
     ...
   }: {
     environment = {
@@ -50,7 +51,7 @@ in {
       etc."gitconfig".text = lib.generators.toGitINI (
         mkSystemGitSettings {
           inherit pkgs lib;
-          gpgSign = false;
+          gpgSign = config.programs.gnupg.agent.enable;
         }
       );
       variables.GIT_CONFIG_SYSTEM = "/etc/gitconfig";

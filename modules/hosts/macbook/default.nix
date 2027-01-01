@@ -12,7 +12,7 @@
       ++ (with config.flake.modules.darwin; [
         desktop
         dev
-        macos
+        gaming
       ]);
   };
 }

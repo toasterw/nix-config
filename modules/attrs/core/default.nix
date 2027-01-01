@@ -29,6 +29,7 @@ in {
 
   flake.modules.darwin.core = {pkgs, ...}: {
     imports = with config.flake.modules.darwin; [
+      darwin
       nix
       users
 

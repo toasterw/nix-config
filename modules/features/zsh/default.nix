@@ -43,11 +43,6 @@
         gsw = "git switch";
       };
       zshrc.content = ''
-        ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
-          if [[ -x /opt/homebrew/bin/brew ]]; then
-            eval "$(/opt/homebrew/bin/brew shellenv zsh)"
-          fi
-        ''}
         ${builtins.readFile ./zshrc.zsh}
         source "${pkgs.zsh-you-should-use}/share/zsh/plugins/you-should-use/you-should-use.plugin.zsh"
         source "${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
@@ -73,6 +68,7 @@ in {
 
   flake.modules.darwin.zsh = {
     config,
+    lib,
     pkgs,
     ...
   }: let
@@ -80,6 +76,16 @@ in {
   in {
     # Disable nix-darwin's default zsh module so unwrapped pkgs.zsh is not duplicated in systemPackages.
     programs.zsh.enable = false;
+
+    system.activationScripts.postActivation.text = ''
+      _zsh_user=${lib.escapeShellArg config.system.primaryUser}
+      _zsh_shell="/run/current-system/sw/bin/zsh"
+      _cur_shell=$(/usr/bin/dscl . -read "/Users/$_zsh_user" UserShell 2>/dev/null | /usr/bin/awk '{print $2}')
+      if [ "$_cur_shell" != "$_zsh_shell" ]; then
+        echo "setting login shell for $_zsh_user to $_zsh_shell..." >&2
+        /usr/bin/chsh -s "$_zsh_shell" "$_zsh_user"
+      fi
+    '';
 
     environment = {
       shells = [zsh];

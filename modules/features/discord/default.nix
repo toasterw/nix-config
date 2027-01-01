@@ -13,4 +13,10 @@
       discord-phoenix
     ];
   };
+
+  flake.modules.darwin.discord = {pkgs, ...}: {
+    environment.systemPackages = [
+      pkgs.discord
+    ];
+  };
 }

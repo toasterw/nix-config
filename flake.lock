@@ -17,6 +17,23 @@
         "type": "github"
       }
     },
+    "brew-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795051546,
+        "narHash": "sha256-8qp8StbMuOtXNqnfLa2ABjB+pIdHJBax5LJCs2eMhKQ=",
+        "owner": "Homebrew",
+        "repo": "brew",
+        "rev": "3e47189a707c739ee1278a28a3b845f5834574e6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Homebrew",
+        "ref": "7.0.15",
+        "repo": "brew",
+        "type": "github"
+      }
+    },
     "cachyos-eac": {
       "inputs": {
         "nixpkgs": [
@@ -66,6 +83,28 @@
         "owner": "nixos",
         "ref": "pull/600743/head",
         "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "fenix": {
+      "inputs": {
+        "nixpkgs": [
+          "nib",
+          "nixpkgs"
+        ],
+        "rust-analyzer-src": "rust-analyzer-src"
+      },
+      "locked": {
+        "lastModified": 1797112326,
+        "narHash": "sha256-0ncpjIJXktcXMzmo7vffIra7C3X6xG5gl9mcfq9o7Yk=",
+        "owner": "nix-community",
+        "repo": "fenix",
+        "rev": "2d8b7ddf13dbde7c672784fb3dc9dce9f7adf9a7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "fenix",
         "type": "github"
       }
     },
@@ -157,6 +196,38 @@
       "original": {
         "owner": "clamlum",
         "repo": "helium-flake",
+        "type": "github"
+      }
+    },
+    "homebrew-cask": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798792344,
+        "narHash": "sha256-vxJSiwq5AErKEe1jB9ntWVa/5IPjd35Czb6LsOlmhUU=",
+        "owner": "homebrew",
+        "repo": "homebrew-cask",
+        "rev": "24a719dd8949ba22385fd597e5361fdc7241854e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "homebrew",
+        "repo": "homebrew-cask",
+        "type": "github"
+      }
+    },
+    "homebrew-core": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798791429,
+        "narHash": "sha256-BlS/8MxQL3ruE2vRlLol9VJaeyrepZ//ndSRhzXYVk0=",
+        "owner": "homebrew",
+        "repo": "homebrew-core",
+        "rev": "15c67f91314a215d431869507b4d8ad552a0ab03",
+        "type": "github"
+      },
+      "original": {
+        "owner": "homebrew",
+        "repo": "homebrew-core",
         "type": "github"
       }
     },
@@ -285,6 +356,27 @@
         "type": "github"
       }
     },
+    "nib": {
+      "inputs": {
+        "fenix": "fenix",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798752157,
+        "narHash": "sha256-sGDnkh/JjAXDIOkSdQntqQguYUyWejXZvtviqskubug=",
+        "owner": "manic-systems",
+        "repo": "nib",
+        "rev": "ff9ea4b36355346de9dcb79230b1b3e6d4da8e7f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "manic-systems",
+        "repo": "nib",
+        "type": "github"
+      }
+    },
     "nix-darwin": {
       "inputs": {
         "nixpkgs": [
@@ -303,6 +395,24 @@
         "owner": "nix-darwin",
         "ref": "master",
         "repo": "nix-darwin",
+        "type": "github"
+      }
+    },
+    "nix-homebrew": {
+      "inputs": {
+        "brew-src": "brew-src"
+      },
+      "locked": {
+        "lastModified": 1795755327,
+        "narHash": "sha256-qpfNQ5tFivEE9t7CsQcir3FTCr6zYji53YS9pm3AzyA=",
+        "owner": "zhaofengli",
+        "repo": "nix-homebrew",
+        "rev": "b279e781fbfede43b2b20e7278cf3c5312ca3301",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zhaofengli",
+        "repo": "nix-homebrew",
         "type": "github"
       }
     },
@@ -404,11 +514,11 @@
     "private": {
       "flake": false,
       "locked": {
-        "lastModified": 1798667391,
-        "narHash": "sha256-tGCYfQxQnpYKZI6rpn2EBJ22l+qXj1R+1Z7kQ9D3cx4=",
+        "lastModified": 1798794155,
+        "narHash": "sha256-uHz6sCrVghz3NwsI1C+++9kunWw2Am2yypWyNfnKOLQ=",
         "ref": "refs/heads/main",
-        "rev": "2e5a8f27a41e2a0687024839f83baf2aeed38b46",
-        "revCount": 3,
+        "rev": "fc732ec51ce3ac2216beb974bd0273c39107d592",
+        "revCount": 5,
         "type": "git",
         "url": "ssh://git@github.com/toasterw/nix-private.git"
       },
@@ -444,13 +554,17 @@
         "flake-parts": "flake-parts",
         "fronius-modbus-src": "fronius-modbus-src",
         "helium": "helium",
+        "homebrew-cask": "homebrew-cask",
+        "homebrew-core": "homebrew-core",
         "import-tree": "import-tree",
         "kopuz": "kopuz",
         "ladybird-pr": "ladybird-pr",
         "lanzaboote": "lanzaboote",
         "librepods-src": "librepods-src",
         "mango": "mango",
+        "nib": "nib",
         "nix-darwin": "nix-darwin",
+        "nix-homebrew": "nix-homebrew",
         "nixos-apple-silicon": "nixos-apple-silicon",
         "nixpkgs": "nixpkgs",
         "nixpkgs-stable": "nixpkgs-stable",
@@ -461,6 +575,23 @@
         "sops-nix": "sops-nix",
         "wings": "wings",
         "wrappers": "wrappers"
+      }
+    },
+    "rust-analyzer-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796950381,
+        "narHash": "sha256-BbR8+M4xH/fu1OZJQW9wHql+CHuAbvLMK/ha11Y3keE=",
+        "owner": "rust-lang",
+        "repo": "rust-analyzer",
+        "rev": "271bcc0ad9d89541511fbd9288e8a613b53bafc5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rust-lang",
+        "ref": "nightly",
+        "repo": "rust-analyzer",
+        "type": "github"
       }
     },
     "rust-overlay": {
