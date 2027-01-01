@@ -136,13 +136,16 @@
       prebuild = {
         cache = "homelab";
         dates = "10:00";
+        emulateAarch64 = false;
         cores = 6;
         pushJobs = 4;
         ignoreUpstreamCacheFilter = true;
         targets = [
           "nixosConfigurations.nixos.config.system.build.toplevel"
-          "nixosConfigurations.asahi.config.system.build.toplevel"
           "nixosConfigurations.homelab.config.system.build.toplevel"
+        ];
+        substituteTargets = [
+          "nixosConfigurations.asahi.config.system.build.toplevel"
         ];
         tokenFile = config.sops.secrets."attic/push-token".path;
         autoUpdate = {

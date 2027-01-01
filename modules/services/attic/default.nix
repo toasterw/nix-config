@@ -39,9 +39,9 @@
       prebuild = {
         enable = lib.mkOption {
           type = lib.types.bool;
-          default = cfg.prebuild.tokenFile != null && cfg.prebuild.targets != [];
-          defaultText = lib.literalExpression "config.attic.prebuild.tokenFile != null && config.attic.prebuild.targets != []";
-          description = "Whether to run a scheduled pre-build job that builds flake targets and pushes them to Attic (defaults to true when both tokenFile and targets are set).";
+          default = cfg.prebuild.tokenFile != null && (cfg.prebuild.targets != [] || cfg.prebuild.substituteTargets != []);
+          defaultText = lib.literalExpression "config.attic.prebuild.tokenFile != null && (config.attic.prebuild.targets != [] || config.attic.prebuild.substituteTargets != [])";
+          description = "Whether to run a scheduled pre-build job that builds flake targets and pushes them to Attic (defaults to true when tokenFile and at least one target are set).";
         };
 
         flake = lib.mkOption {
@@ -56,9 +56,18 @@
           default = [];
           example = [
             "nixosConfigurations.nixos.config.system.build.toplevel"
-            "nixosConfigurations.asahi.config.system.build.toplevel"
+            "nixosConfigurations.homelab.config.system.build.toplevel"
           ];
           description = "Flake output attributes to build and push to Attic.";
+        };
+
+        substituteTargets = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          example = [
+            "nixosConfigurations.asahi.config.system.build.toplevel"
+          ];
+          description = "Flake output attributes to pre-cache binaries for using `--max-jobs 0 --keep-going` without local builds (e.g. foreign-arch hosts); uncached derivations are skipped without failing the job.";
         };
 
         cache = lib.mkOption {
@@ -385,6 +394,10 @@
               then ''
                 repo_dir="/var/lib/attic-prebuild/repo"
                 branch=${lib.escapeShellArg autoUpdateCfg.branch}
+                export GIT_AUTHOR_NAME=${lib.escapeShellArg autoUpdateCfg.authorName}
+                export GIT_AUTHOR_EMAIL=${lib.escapeShellArg autoUpdateCfg.authorEmail}
+                export GIT_COMMITTER_NAME=${lib.escapeShellArg autoUpdateCfg.authorName}
+                export GIT_COMMITTER_EMAIL=${lib.escapeShellArg autoUpdateCfg.authorEmail}
 
                 if [ ! -d "$repo_dir/.git" ]; then
                   rm -rf "$repo_dir"
@@ -405,9 +418,7 @@
                 lock_updated=0
                 if ! git diff --quiet -- flake.lock; then
                   lock_updated=1
-                  git -c user.name=${lib.escapeShellArg autoUpdateCfg.authorName} \
-                      -c user.email=${lib.escapeShellArg autoUpdateCfg.authorEmail} \
-                      commit -m ${lib.escapeShellArg autoUpdateCfg.commitMessage} -- flake.lock || exit 1
+                  git commit -m ${lib.escapeShellArg autoUpdateCfg.commitMessage} -- flake.lock || exit 1
                 else
                   echo "==> flake.lock already up to date"
                 fi
@@ -462,6 +473,28 @@
               if ! attic push ${lib.escapeShellArgs pushArgs} ${lib.escapeShellArg "local:${cfg.prebuild.cache}"} "''${outs[@]}"; then
                 echo "ERROR: push failed for $attr" >&2
                 failed=1
+              fi
+            done
+
+            for attr in ${lib.escapeShellArgs cfg.prebuild.substituteTargets}; do
+              LC_ALL=C ls -1 /nix/store > "$before_store"
+              echo "==> Pre-caching binaries for $flake_ref#$attr (no local builds)"
+              nix build --refresh --keep-going --max-jobs 0 --no-link "$flake_ref#$attr" || true
+              LC_ALL=C ls -1 /nix/store > "$after_store"
+              new_paths=()
+              while IFS= read -r entry; do
+                case "$entry" in
+                  ""|.*|*.drv|*.lock|*.chroot|*.check) continue ;;
+                esac
+                p="/nix/store/$entry"
+                [ -e "$p" ] && new_paths+=("$p")
+              done < <(LC_ALL=C comm -13 "$before_store" "$after_store")
+              if [ "''${#new_paths[@]}" -gt 0 ]; then
+                echo "==> Pushing ''${#new_paths[@]} substituted binary path(s) from $attr to local:${cfg.prebuild.cache}"
+                for ((i = 0; i < ''${#new_paths[@]}; i += 200)); do
+                  attic push ${lib.escapeShellArgs pushArgs} ${lib.escapeShellArg "local:${cfg.prebuild.cache}"} "''${new_paths[@]:i:200}" || \
+                    echo "WARN: substitute push batch failed for $attr" >&2
+                done
               fi
             done
 

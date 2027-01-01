@@ -36,13 +36,13 @@
         pkgs.bubblewrap
         pkgs.ffmpeg-full
         pkgs.jellyfin-mpv-shim
-        ladybird
         pkgs.losslesscut
         pkgs.moonlight-qt
         pkgs.mpv
         pkgs.obsidian
       ]
       ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
+        ladybird
         pkgs.nvtop
       ];
   };
